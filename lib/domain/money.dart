@@ -1,0 +1,16 @@
+/// Importi in centesimi interi, per evitare errori di arrotondamento.
+///
+/// Accetta sia `1.234,56 €` sia `1,234.56 EUR`. Restituisce `null` se il testo
+/// non contiene un importo riconoscibile.
+int? parseCents(String text) {
+  final cleaned = text.replaceAll(RegExp(r'[^0-9.,]'), '');
+  if (!cleaned.contains(RegExp(r'[0-9]'))) return null;
+
+  // Il separatore decimale e' l'ultimo, se seguito da una o due cifre.
+  final match = RegExp(r'^(.*)[.,](\d{1,2})$').firstMatch(cleaned);
+  final wholePart = match?.group(1) ?? cleaned;
+  final decimals = (match?.group(2) ?? '').padRight(2, '0');
+  final whole = wholePart.replaceAll(RegExp(r'[.,]'), '');
+
+  return int.parse(whole.isEmpty ? '0' : whole) * 100 + int.parse(decimals);
+}

@@ -20,6 +20,7 @@ It has 5 sections:
 - **Flutter** (Dart), Material 3
 - **State management**: `provider` + `ChangeNotifier`
 - **Local storage**: `shared_preferences` via `LocalStorage` singleton (extends ChangeNotifier)
+- **v2 storage**: `sqflite` in `lib/data` (tests use `sqflite_common_ffi`); see the v2 section in `progress.md`
 - **Notifications**: `flutter_local_notifications` + `workmanager` for background tasks
 - **APIs**: CardTrader REST API (personal token via `.env`), Scryfall REST API (no auth)
 

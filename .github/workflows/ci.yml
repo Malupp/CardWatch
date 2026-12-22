@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [dev, v2]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      # sqflite_common_ffi usa la libreria SQLite di sistema.
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      # .env e' dichiarato tra gli asset ma non e' versionato.
+      - run: touch .env
+      - run: flutter pub get
+      # Il codice della v1 ha avvisi noti e verra' sostituito nelle fasi 2 e 3.
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter analyze --fatal-infos lib/domain lib/data test
+      - run: flutter test
