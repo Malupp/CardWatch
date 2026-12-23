@@ -97,6 +97,13 @@ class _CardSheet extends StatelessWidget {
                   ],
                 ),
               ),
+              // Con testo grande il pannello riempie lo schermo e non resta
+              // spazio fuori da toccare per chiuderlo.
+              IconButton(
+                icon: const Icon(Icons.close),
+                tooltip: 'Chiudi',
+                onPressed: () => Navigator.pop(context),
+              ),
             ],
           ),
           const SizedBox(height: 16),

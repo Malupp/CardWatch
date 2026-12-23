@@ -160,9 +160,7 @@ void main() {
     await app.tap(find.text('Un raccoglitore dal nome lungo'));
     await app.tap(app.pocket(0));
     await app.tap(find.text('Dettagli'));
-    // Sopra il pannello, che con questo testo occupa quasi tutto lo schermo.
-    await tester.tapAt(const Offset(20, 8));
-    await app.settle();
+    await app.tap(find.byTooltip('Chiudi'));
     await app.tap(find.byTooltip('Modifica raccoglitore'));
     expect(find.text('Salva'), findsOneWidget);
     await app.close();

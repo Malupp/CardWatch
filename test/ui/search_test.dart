@@ -18,8 +18,10 @@ void main() {
     var offline = true;
     final app = await AppHarness.create(tester);
     await app.start(
-      scryfall: (_) async => offline
+      scryfall: (request) async => offline
           ? throw http.ClientException('offline')
+          : request.url.path.endsWith('autocomplete')
+          ? jsonResponse(['Uno solo'])
           : jsonResponse([scryfallCard('Uno')..remove('image_uris')]),
     );
     await app.tap(find.text('Cerca'));
@@ -28,6 +30,7 @@ void main() {
 
     offline = false;
     await app.tap(find.text('Riprova'));
+    await app.tap(find.text('Uno solo'));
     expect(find.text("Non ce l'hai"), findsOneWidget);
     await app.close();
   });

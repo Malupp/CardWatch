@@ -80,8 +80,7 @@ void main() {
     await shoot('3-selezione');
     await app.tap(find.text('Dettagli'));
     await shoot('4-dettagli');
-    await tester.tapAt(const Offset(20, 60));
-    await app.settle();
+    await app.tap(find.byTooltip('Chiudi'));
     await app.tap(find.byTooltip('Modifica raccoglitore'));
     await shoot('5-modifica');
     await app.tap(find.bySemanticsLabel('4 per 4'));
