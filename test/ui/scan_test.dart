@@ -39,7 +39,8 @@ void main() {
     await app.tap(find.text('Scansiona'));
     await app.tap(find.text('Scatta una foto'));
 
-    expect(find.text('Drago'), findsOneWidget);
+    // Nella riga e nel segnaposto dell'immagine.
+    expect(find.text('Drago'), findsNWidgets(2));
     expect(find.text('Tasca 3: non riconosciuta'), findsOneWidget);
     expect(find.text('Aggiungi 2 carte'), findsOneWidget);
     await app.tap(find.byType(Checkbox).last);
