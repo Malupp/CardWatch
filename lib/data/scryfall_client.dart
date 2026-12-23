@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../domain/card_rules.dart';
 import '../domain/money.dart';
 import '../domain/printing.dart';
 
@@ -138,6 +139,14 @@ class ScryfallClient {
     return [...?(json?['data'] as List?)?.cast<String>()];
   }
 
+  /// La carta inglese con il nome piu' simile a [name], anche con errori.
+  Future<SearchResult?> named(String name) async {
+    final json = await _json(
+      Uri.https('api.scryfall.com', '/cards/named', {'fuzzy': name}),
+    );
+    return json == null ? null : SearchResult.fromJson(json);
+  }
+
   /// Carte con nome italiano che contiene [text], una sola volta ciascuna.
   Future<List<SearchResult>> suggestItalian(String text) async =>
       (await searchExact('($text) lang:it', unique: 'cards')).results;
@@ -218,6 +227,59 @@ class ScryfallClient {
 
   /// Versione principale delle stampe indicate, per id.
   Future<Map<String, SearchResult>> lookup(Iterable<Printing> printings) async {
+    final found = <String, SearchResult>{};
+    for (final card in await _collection(printings)) {
+      final result = SearchResult.fromJson(card);
+      found[result.printing.id] = result;
+    }
+    return found;
+  }
+
+  /// Testo di gioco delle stampe indicate, per id. Le carte con due facce
+  /// illustrate ne hanno due.
+  Future<Map<String, List<CardRules>>> rulesOf(
+    Iterable<Printing> printings,
+  ) async => {
+    for (final card in await _collection(printings))
+      SearchResult.fromJson(card).printing.id: _rules(card),
+  };
+
+  static List<CardRules> _rules(Map<String, dynamic> card) {
+    final faces = [...?(card['card_faces'] as List?)?.cast<Map>()];
+    CardRules read(Map face) => CardRules(
+      name: face['name'] as String,
+      cost: face['mana_cost'] as String? ?? '',
+      type: face['type_line'] as String? ?? '',
+      text: face['oracle_text'] as String? ?? '',
+      stats: face['power'] != null
+          ? '${face['power']}/${face['toughness']}'
+          : '${face['loyalty'] ?? face['defense'] ?? ''}',
+    );
+    if (faces.isEmpty) return [read(card)];
+    final rules = faces.map(read).toList();
+    if (faces.every((face) => face['image_uris'] != null)) return rules;
+    // Piu' parti sulla stessa faccia, come le avventure.
+    return [
+      CardRules(
+        name: card['name'] as String,
+        cost: rules.first.cost,
+        type: rules.first.type,
+        text: [
+          rules.first.text,
+          for (final part in rules.skip(1))
+            '${part.name} ${part.cost}\n${part.type}\n${part.text}',
+        ].join('\n\n'),
+        stats: rules.map((part) => part.stats).firstWhere(
+          (stats) => stats.isNotEmpty,
+          orElse: () => '',
+        ),
+      ),
+    ];
+  }
+
+  Future<List<Map<String, dynamic>>> _collection(
+    Iterable<Printing> printings,
+  ) async {
     final identifiers = [
       for (final printing in printings)
         if (printing.setCode != null && printing.collectorNumber != null)
@@ -226,19 +288,17 @@ class ScryfallClient {
             'collector_number': printing.collectorNumber,
           },
     ];
-    final found = <String, SearchResult>{};
+    final cards = <Map<String, dynamic>>[];
     for (var i = 0; i < identifiers.length; i += _collectionLimit) {
-      final page = await _load(
+      final json = await _json(
         Uri.https('api.scryfall.com', '/cards/collection'),
         body: jsonEncode({
           'identifiers': identifiers.skip(i).take(_collectionLimit).toList(),
         }),
       );
-      for (final result in page.results) {
-        found[result.printing.id] = result;
-      }
+      cards.addAll([...?(json?['data'] as List?)?.cast()]);
     }
-    return found;
+    return cards;
   }
 
   /// Cerca con la sintassi di Scryfall, una voce per ogni stampa cartacea.
@@ -256,8 +316,8 @@ class ScryfallClient {
 
   Future<SearchPageData> loadMore(Uri next) => _load(next);
 
-  Future<SearchPageData> _load(Uri uri, {String? body}) async {
-    final json = await _json(uri, body: body);
+  Future<SearchPageData> _load(Uri uri) async {
+    final json = await _json(uri);
     if (json == null) return const SearchPageData([]);
     final next = json['next_page'] as String?;
     return SearchPageData(

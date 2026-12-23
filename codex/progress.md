@@ -18,6 +18,7 @@ Virtual binder for owned cards plus price tracking, for any TCG. Black and yello
 | 3a. Prices and value | Done | Cardmarket daily price guide, collection value and history, two-step search. Tried on a phone; history chart needs a second day of prices. |
 | 3b. Wishlists | In progress | Several wishlists with total and missing cost, whole sets, target price, background check and notifications (Android only). Tried on a phone except notifications. |
 | 3c. Sale simulation and PDF | In progress | Adjustable discounts, fees and bulk price; PDF of a binder, a wishlist, the collection or one card. Sale and wishlist PDF tried on a phone; PDF layout to be reviewed. |
+| 3d. Scan and playtest cards | In progress | Photo of one card or a whole page, on-device OCR (ML Kit): set code and number first, then name. Text-only playtest sheets. To be tried with real cards. |
 | 4. Multi-TCG | Planned | Pokemon (TCGdex), then CardTrader catalog. |
 
 Rules for v2:
@@ -32,6 +33,9 @@ Rules for v2:
 - `wishlist_cards.alerted` prevents repeated notifications until the price goes back above the target.
 - The background task must not close the database: Android shares the connection with the app.
 - The price guide is about 27 MB: automatic downloads wait for Wi-Fi unless the user allows mobile data.
+- Playtest cards never include official art, mana symbols or logos: Wizards' fan content policy forbids proxies, but tolerates playtest cards for personal use.
+- Before publishing: written permission from Cardmarket for the price guide, release signing key, privacy policy (ML Kit sends usage metrics to Google), Wizards disclaimer.
+- iOS needs deployment target 15 and the ML Kit linker flags before the scan can work there.
 - Default sale terms are assumptions, not market data, and the UI says so.
 - Check Cardmarket's terms for the price guide before publishing the app.
 - `sqflite` was chosen over `drift` to avoid code generation.

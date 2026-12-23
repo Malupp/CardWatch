@@ -8,6 +8,7 @@ import 'app/price_check.dart';
 import 'app/price_notifications.dart';
 import 'app/theme.dart';
 import 'data/app_database.dart';
+import 'data/card_camera.dart';
 import 'data/cardmarket_linker.dart';
 import 'data/library.dart';
 import 'data/market_prices.dart';
@@ -111,6 +112,7 @@ class _BootstrapState extends State<Bootstrap> {
           prices: services.prices,
           notifications: _notifications,
           scryfall: _scryfall,
+          camera: CardCamera(),
         );
       }
       return MaterialApp(

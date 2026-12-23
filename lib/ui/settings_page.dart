@@ -124,6 +124,16 @@ class SettingsPage extends StatelessWidget {
             ],
           ),
         ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 18, 16, 4),
+          child: Text(
+            'Raccoglitori, carte e wishlist sono salvati su questo telefono: '
+            'CardWatch non li invia a nessun server. Se cancelli i dati '
+            "dell'app o la disinstalli puoi perderli, quindi salva un backup "
+            'e conservalo altrove.',
+            style: AppText.small,
+          ),
+        ),
         ListTile(
           leading: const Icon(Icons.save_alt),
           title: const Text('Salva un backup'),

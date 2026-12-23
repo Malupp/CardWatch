@@ -13,7 +13,7 @@ import 'widgets/common.dart';
 import 'wishlist_sheet.dart';
 import 'wishlists_page.dart';
 
-enum _WishlistAction { pdf, rename, delete }
+enum _WishlistAction { pdf, playtest, rename, delete }
 
 class WishlistPage extends StatelessWidget {
   const WishlistPage({super.key, required this.wishlistId});
@@ -32,6 +32,17 @@ class WishlistPage extends StatelessWidget {
         await exportWith(
           context,
           (library, prices) => wishlistReport(wishlist, library, prices),
+        );
+      case _WishlistAction.playtest:
+        await exportPlaytest(
+          context,
+          name: wishlist.name,
+          cards: [
+            for (final card in library.wishesIn(wishlist.id))
+              if (missingCopies(card, library.ownedOf(card)) case final missing
+                  when missing > 0)
+                (card.printing, missing),
+          ],
         );
       case _WishlistAction.rename:
         final name = await askName(
@@ -92,6 +103,11 @@ class WishlistPage extends StatelessWidget {
                 const PopupMenuItem(
                   value: _WishlistAction.pdf,
                   child: Text('Esporta PDF'),
+                ),
+              if (cost.missingCopies > 0)
+                const PopupMenuItem(
+                  value: _WishlistAction.playtest,
+                  child: Text('Carte di prova delle mancanti'),
                 ),
               const PopupMenuItem(
                 value: _WishlistAction.rename,

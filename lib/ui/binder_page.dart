@@ -20,7 +20,7 @@ import 'search_page.dart';
 import 'widgets/card_image.dart';
 import 'widgets/common.dart';
 
-enum _BinderAction { edit, sale, pdf }
+enum _BinderAction { edit, sale, pdf, playtest }
 
 /// Raccoglitore aperto. Le carte si spostano trascinandole (pressione lunga)
 /// oppure toccando prima la carta e poi la tasca.
@@ -88,7 +88,19 @@ class _BinderPageState extends State<BinderPage> {
       context,
       (library, prices) => binderReport(binder, library, prices),
     ),
+    _BinderAction.playtest => _exportPlaytest(binder),
   };
+
+  /// Una copia di ogni carta, nell'ordine delle tasche.
+  Future<void> _exportPlaytest(Binder binder) {
+    final cards = context.read<Library>().cardsIn(binder.id).toList()
+      ..sort((a, b) => a.slot!.compareTo(b.slot!));
+    return exportPlaytest(
+      context,
+      name: binder.name,
+      cards: [for (final card in cards) (card.printing, 1)],
+    );
+  }
 
   Future<void> _edit(Binder binder) async {
     final firstSlot = _page * binder.format.slotsPerPage;
@@ -168,6 +180,10 @@ class _BinderPageState extends State<BinderPage> {
                 PopupMenuItem(
                   value: _BinderAction.pdf,
                   child: Text('Esporta PDF'),
+                ),
+                PopupMenuItem(
+                  value: _BinderAction.playtest,
+                  child: Text('Carte di prova'),
                 ),
               ],
             ],

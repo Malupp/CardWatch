@@ -11,6 +11,7 @@ import '../data/scryfall_client.dart';
 import '../domain/money.dart';
 import '../domain/printing.dart';
 import 'add_card_page.dart';
+import 'scan_page.dart';
 import 'widgets/card_tile.dart';
 import 'widgets/common.dart';
 
@@ -342,13 +343,31 @@ class _SearchViewState extends State<SearchView> {
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
-        child: AppChip(
-          label: 'Solo nomi italiani',
-          selected: _italianOnly,
-          onTap: () {
-            setState(() => _italianOnly = !_italianOnly);
-            _suggest();
-          },
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            AppChip(
+              label: 'Solo nomi italiani',
+              selected: _italianOnly,
+              onTap: () {
+                setState(() => _italianOnly = !_italianOnly);
+                _suggest();
+              },
+            ),
+            if (widget.onPick == null && widget.wishlistId == null)
+              TextButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => ScanPage(binderId: widget.binderId),
+                  ),
+                ),
+                icon: const Icon(Icons.photo_camera_outlined),
+                label: const Text('Scansiona'),
+              ),
+          ],
         ),
       ),
       SizedBox(

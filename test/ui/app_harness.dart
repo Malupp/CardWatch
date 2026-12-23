@@ -2,11 +2,13 @@ import 'dart:convert';
 
 import 'package:card_watch/app/app.dart';
 import 'package:card_watch/app/price_notifications.dart';
+import 'package:card_watch/data/card_camera.dart';
 import 'package:card_watch/data/library.dart';
 import 'package:card_watch/data/market_prices.dart';
 import 'package:card_watch/data/price_guide.dart';
 import 'package:card_watch/data/scryfall_client.dart';
 import 'package:card_watch/domain/binder.dart';
+import 'package:card_watch/domain/card_reading.dart';
 import 'package:card_watch/domain/printing.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -30,6 +32,14 @@ class FakeNotifications extends PriceNotifications {
   }
 }
 
+/// Restituisce il testo indicato invece di aprire la fotocamera.
+class FakeCamera extends CardCamera {
+  List<TextBox>? lines;
+
+  @override
+  Future<List<TextBox>?> capture({required bool fromGallery}) async => lines;
+}
+
 /// App completa con database in memoria e Scryfall simulato.
 class AppHarness {
   AppHarness._(this.tester, this.db, this.library);
@@ -50,6 +60,7 @@ class AppHarness {
   }
 
   final notifications = FakeNotifications();
+  final camera = FakeCamera();
   final WidgetTester tester;
   final Database db;
   final Library library;
@@ -130,6 +141,7 @@ class AppHarness {
           client: MockClient((_) async => http.Response('', 500)),
         ),
         notifications: notifications,
+        camera: camera,
         scryfall: ScryfallClient(
           minInterval: Duration.zero,
           client: MockClient(

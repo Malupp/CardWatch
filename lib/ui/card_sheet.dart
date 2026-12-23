@@ -155,6 +155,15 @@ class _CardSheet extends StatelessWidget {
             label: const Text('Esporta PDF'),
           ),
           TextButton.icon(
+            onPressed: () => exportPlaytest(
+              context,
+              name: card.printing.name,
+              cards: [(card.printing, 1)],
+            ),
+            icon: const Icon(Icons.content_cut),
+            label: const Text('Carta di prova da stampare'),
+          ),
+          TextButton.icon(
             onPressed: () => _remove(context, library),
             icon: const Icon(Icons.delete_outline),
             label: const Text('Rimuovi dalla raccolta'),
