@@ -1,5 +1,4 @@
 import 'package:card_watch/domain/card_reading.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart' show Checkbox;
