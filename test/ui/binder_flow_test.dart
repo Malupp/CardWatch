@@ -137,7 +137,11 @@ void main() {
     await app.tap(find.text('Rare'));
     await app.tap(find.byTooltip('Altre azioni'));
     await app.tap(find.text('Modifica raccoglitore'));
-    await tester.ensureVisible(find.text('Elimina raccoglitore'));
+    await tester.scrollUntilVisible(
+      find.text('Elimina raccoglitore'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await app.tap(find.text('Elimina raccoglitore'));
     await app.tap(find.text('Elimina'));
 
