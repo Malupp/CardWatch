@@ -44,6 +44,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          # Evita di riscaricare tutto da Maven, che a volte rifiuta la CI.
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
