@@ -120,7 +120,7 @@ class _SalePageState extends State<SalePage> {
               ),
               if (sale.bulkCopies > 0)
                 _Figure(
-                  'Di cui vendute in blocco',
+                  'Carte vendute in blocco',
                   countLabel(sale.bulkCopies, 'carta', 'carte'),
                 ),
               const SizedBox(height: 16),

@@ -162,6 +162,8 @@ class _ValueBar extends StatelessWidget {
             : Text(
                 prices.updating
                     ? 'Download in corso'
+                    : prices.waitingForWifi
+                    ? 'Aspetto il Wi-Fi. Tocca per scaricarli ora'
                     : prices.error ?? 'Tocca per scaricarli',
               ),
         trailing: ready

@@ -77,6 +77,10 @@ ThemeData buildTheme() {
         textStyle: buttonText,
       ),
     ),
+    // Senza, la traccia avrebbe lo stesso giallo dell'avanzamento.
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      linearTrackColor: AppColors.outline,
+    ),
     chipTheme: const ChipThemeData(
       backgroundColor: AppColors.ground,
       selectedColor: AppColors.text,

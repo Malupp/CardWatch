@@ -137,7 +137,9 @@ void main() {
 
     expect(await prices.updateIfNeeded(), isFalse);
     expect(prices.guide, isNull);
+    expect(prices.waitingForWifi, isTrue);
     await prices.setMobileData(true);
     expect(await prices.updateIfNeeded(), isTrue);
+    expect(prices.waitingForWifi, isFalse);
   });
 }

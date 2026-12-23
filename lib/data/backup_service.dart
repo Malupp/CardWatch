@@ -68,12 +68,15 @@ class BackupService {
         final rows = tables[table];
         if (rows is! List) throw FormatException('Manca la tabella $table');
         final columns = await _columns(txn, table);
+        // Un invio solo per tabella: riga per riga richiede molti secondi.
+        final batch = txn.batch();
         for (final row in rows) {
           if (row is! Map || !columns.containsAll(row.keys)) {
             throw FormatException('Riga non valida in $table');
           }
-          await txn.insert(table, Map<String, Object?>.from(row));
+          batch.insert(table, Map<String, Object?>.from(row));
         }
+        await batch.commit(noResult: true);
       }
       if (version < 3) {
         final tracked = tables['tracked_cards'];

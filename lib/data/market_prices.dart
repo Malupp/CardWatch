@@ -37,10 +37,14 @@ class MarketPrices extends ChangeNotifier {
   final SharedPreferences? _preferences;
   PriceGuide? _guide;
   bool _updating = false;
+  bool _waitingForWifi = false;
   String? _error;
 
   PriceGuide? get guide => _guide;
   bool get updating => _updating;
+
+  /// Il listino andrebbe aggiornato, ma il telefono e' su rete mobile.
+  bool get waitingForWifi => _waitingForWifi;
 
   /// Messaggio dell'ultimo aggiornamento, `null` se e' riuscito.
   String? get error => _error;
@@ -105,7 +109,12 @@ class MarketPrices extends ChangeNotifier {
     if (!automatic || _isFresh) return false;
     // Il controllo in background potrebbe averlo gia' scaricato.
     await load();
-    if (_isFresh || !mobileData && await _onMobileData()) return false;
+    if (_isFresh) return false;
+    if (!mobileData && await _onMobileData()) {
+      _waitingForWifi = true;
+      notifyListeners();
+      return false;
+    }
     return update();
   }
 
@@ -118,6 +127,7 @@ class MarketPrices extends ChangeNotifier {
   Future<bool> update() async {
     if (_updating) return false;
     _updating = true;
+    _waitingForWifi = false;
     _error = null;
     notifyListeners();
     try {

@@ -17,7 +17,7 @@ Virtual binder for owned cards plus price tracking, for any TCG. Black and yello
 | 2. Magic binders | Done | Home, binders, search, add card, review of imported printings, backup screen. v1 screens removed. Tried on a phone; v1 import and offline use still untested there. |
 | 3a. Prices and value | Done | Cardmarket daily price guide, collection value and history, two-step search. Tried on a phone; history chart needs a second day of prices. |
 | 3b. Wishlists | In progress | Several wishlists with total and missing cost, whole sets, target price, background check and notifications (Android only). Tried on a phone except notifications. |
-| 3c. Sale simulation and PDF | In progress | Adjustable discounts, fees and bulk price; PDF of a binder, a wishlist, the collection or one card. To be tried on a real device. |
+| 3c. Sale simulation and PDF | In progress | Adjustable discounts, fees and bulk price; PDF of a binder, a wishlist, the collection or one card. Sale and wishlist PDF tried on a phone; PDF layout to be reviewed. |
 | 4. Multi-TCG | Planned | Pokemon (TCGdex), then CardTrader catalog. |
 
 Rules for v2:

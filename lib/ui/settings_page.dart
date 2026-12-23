@@ -75,11 +75,16 @@ class SettingsPage extends StatelessWidget {
   static String _pricesStatus(MarketPrices prices) {
     if (prices.updating) return 'Download in corso';
     final guide = prices.guide;
-    if (guide == null) return prices.error ?? 'Non ancora scaricati';
+    if (guide == null) {
+      return prices.waitingForWifi
+          ? 'Aspetto il Wi-Fi. Tocca per scaricarli ora'
+          : prices.error ?? 'Non ancora scaricati';
+    }
     final megabytes = (guide.sourceSize / 1e6).toStringAsFixed(1);
     return 'Listino del ${formatDay(guide.day)}, '
         '${guide.productCount} prodotti, '
         '${megabytes.replaceAll('.', ',')} MB'
+        '${prices.waitingForWifi ? '\nAspetto il Wi-Fi per aggiornarlo' : ''}'
         '${prices.error == null ? '' : '\n${prices.error}'}';
   }
 
