@@ -10,6 +10,8 @@ import '../domain/valuation.dart';
 import 'binder_page.dart';
 import 'binders_page.dart';
 import 'card_sheet.dart';
+import 'export_pdf.dart';
+import 'sale_page.dart';
 import 'widgets/card_tile.dart';
 import 'widgets/common.dart';
 import 'widgets/value_chart.dart';
@@ -65,6 +67,26 @@ class _ValuePageState extends State<ValuePage> {
                 style: AppText.small.copyWith(color: AppColors.accent),
               ),
             ),
+          if (library.cards.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                OutlinedButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(builder: (_) => const SalePage()),
+                  ),
+                  child: const Text('Simula una vendita'),
+                ),
+                OutlinedButton(
+                  onPressed: () => exportWith(context, collectionReport),
+                  child: const Text('Esporta PDF'),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 22),
           const Text('Andamento delle carte che hai oggi', style: AppText.strong),
           const SizedBox(height: 8),

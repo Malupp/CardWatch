@@ -2,6 +2,7 @@
 
 - `lib/domain`: plain Dart models. No Flutter, no I/O.
 - `lib/data`: `AppDatabase` (schema), repositories (SQL), `Library` (observable state), `ScryfallClient`, `MarketPrices` (Cardmarket guide), `BackupService`.
+- `lib/export`: PDF layout. Plain Dart plus the `pdf` package, built in an isolate.
 - `lib/app`: theme, app root, background price check and notifications.
 - `lib/legacy`: v1 models and import. Only reads `shared_preferences`.
 - `lib/ui`: pages and widgets. They read `Library` with `context.watch` and change data only through its methods.

@@ -7,6 +7,7 @@ import 'package:card_watch/data/price_guide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/price_fixtures.dart';
 
@@ -119,5 +120,24 @@ void main() {
     expect(await prices.update(), isFalse);
     expect(prices.error, isNotNull);
     expect(prices.guide!.price(30, isFoil: false)!.trend, 7);
+  });
+
+  test('su rete mobile aspetta il Wi-Fi, salvo permesso', () async {
+    SharedPreferences.setMockInitialValues({});
+    final folder = Directory.systemTemp.createTempSync();
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final prices = MarketPrices(
+      file: () async => File('${folder.path}/prezzi.bin'),
+      preferences: await SharedPreferences.getInstance(),
+      onMobileData: () async => true,
+      client: MockClient(
+        (_) async => http.Response.bytes(priceGuideJson(products), 200),
+      ),
+    );
+
+    expect(await prices.updateIfNeeded(), isFalse);
+    expect(prices.guide, isNull);
+    await prices.setMobileData(true);
+    expect(await prices.updateIfNeeded(), isTrue);
   });
 }

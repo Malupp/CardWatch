@@ -118,7 +118,8 @@ void main() {
     await app.tap(find.byTooltip('Pagina successiva'));
     expect(app.pocket(10), findsOneWidget);
 
-    await app.tap(find.byTooltip('Modifica raccoglitore'));
+    await app.tap(find.byTooltip('Altre azioni'));
+    await app.tap(find.text('Modifica raccoglitore'));
     await app.tap(find.bySemanticsLabel('4 per 4'));
     await app.tap(find.text('Salva'));
 
@@ -134,7 +135,8 @@ void main() {
     await app.card('Drago', binderId: binder);
     await app.start();
     await app.tap(find.text('Rare'));
-    await app.tap(find.byTooltip('Modifica raccoglitore'));
+    await app.tap(find.byTooltip('Altre azioni'));
+    await app.tap(find.text('Modifica raccoglitore'));
     await app.tap(find.text('Elimina raccoglitore'));
     await app.tap(find.text('Elimina'));
 
@@ -161,7 +163,8 @@ void main() {
     await app.tap(app.pocket(0));
     await app.tap(find.text('Dettagli'));
     await app.tap(find.byTooltip('Chiudi'));
-    await app.tap(find.byTooltip('Modifica raccoglitore'));
+    await app.tap(find.byTooltip('Altre azioni'));
+    await app.tap(find.text('Modifica raccoglitore'));
     expect(find.text('Salva'), findsOneWidget);
     await app.close();
   });

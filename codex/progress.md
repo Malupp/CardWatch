@@ -14,10 +14,10 @@ Virtual binder for owned cards plus price tracking, for any TCG. Black and yello
 | Phase | Status | Notes |
 |-------|--------|-------|
 | 1. Data layer | Done | SQLite schema, repositories, JSON backup, v1 import, tests, CI. |
-| 2. Magic binders | In progress | Home, binders, search, add card, review of imported printings, backup screen. v1 screens removed. To be tried on a real device. |
-| 3a. Prices and value | In progress | Cardmarket daily price guide, collection value and history, two-step search. To be tried on a real device. |
-| 3b. Wishlists | In progress | Several wishlists with total and missing cost, whole sets, target price, background check and notifications (Android only). To be tried on a real device. |
-| 3c. Sale simulation and PDF | Planned | Adjustable discounts and fees; PDF of a binder, a wishlist, the collection or one card. |
+| 2. Magic binders | Done | Home, binders, search, add card, review of imported printings, backup screen. v1 screens removed. Tried on a phone; v1 import and offline use still untested there. |
+| 3a. Prices and value | Done | Cardmarket daily price guide, collection value and history, two-step search. Tried on a phone; history chart needs a second day of prices. |
+| 3b. Wishlists | In progress | Several wishlists with total and missing cost, whole sets, target price, background check and notifications (Android only). Tried on a phone except notifications. |
+| 3c. Sale simulation and PDF | In progress | Adjustable discounts, fees and bulk price; PDF of a binder, a wishlist, the collection or one card. To be tried on a real device. |
 | 4. Multi-TCG | Planned | Pokemon (TCGdex), then CardTrader catalog. |
 
 Rules for v2:
@@ -31,5 +31,7 @@ Rules for v2:
 - Wishlists replaced v1 tracking in schema 3. v1 price snapshots were CardTrader offers, so they are not imported.
 - `wishlist_cards.alerted` prevents repeated notifications until the price goes back above the target.
 - The background task must not close the database: Android shares the connection with the app.
+- The price guide is about 27 MB: automatic downloads wait for Wi-Fi unless the user allows mobile data.
+- Default sale terms are assumptions, not market data, and the UI says so.
 - Check Cardmarket's terms for the price guide before publishing the app.
 - `sqflite` was chosen over `drift` to avoid code generation.

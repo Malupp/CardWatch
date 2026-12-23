@@ -40,6 +40,9 @@ class Printing {
   final String? collectorNumber;
   final String? imageUrl;
 
+  /// Versione leggera, per le miniature.
+  String? get smallImageUrl => imageUrl?.replaceFirst('/normal/', '/small/');
+
   /// Prodotto Cardmarket, lo stesso per tutte le lingue.
   final int? cardmarketId;
 

@@ -10,11 +10,13 @@ Raccoglitore virtuale per le carte collezionabili che possiedi. Per ora supporta
 - Prezzi giornalieri di Cardmarket: tendenza, medie e offerta minima
 - Valore della raccolta e dei raccoglitori, con andamento nel tempo
 - Wishlist con costo totale e mancante, set interi e avvisi al prezzo obiettivo
+- Simulazione di vendita, con commissioni, condizione e carte in blocco regolabili
+- PDF di raccolta, raccoglitore, wishlist o singola carta
 - Consultazione offline della raccolta già scaricata
 - Backup e ripristino su file
 - Import automatico dei dati della versione 1
 
-Simulazione di vendita, PDF e altri giochi arrivano nelle prossime fasi: vedi `codex/progress.md`.
+Altri giochi arrivano nelle prossime fasi: vedi `codex/progress.md`.
 
 ## Sviluppo
 
@@ -38,6 +40,7 @@ La CI pubblica due allegati per ogni esecuzione: le schermate dell'app e un APK 
 lib/
   app/      tema e radice dell'app
   data/     database, repository, stato osservabile, Scryfall, backup
+  export/   creazione dei PDF
   domain/   modelli e regole senza dipendenze da Flutter
   legacy/   lettura dei dati della versione 1
   ui/       pagine e widget

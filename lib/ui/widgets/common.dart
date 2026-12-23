@@ -6,10 +6,30 @@ import '../../app/theme.dart';
 double bottomSpace(BuildContext context) =>
     24 + MediaQuery.viewPaddingOf(context).bottom;
 
-void showMessage(BuildContext context, String text) =>
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+Future<void> showNotice(BuildContext context, String text) => showDialog<void>(
+  context: context,
+  builder: (context) => AlertDialog(
+    content: Text(text),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Ho capito'),
+      ),
+    ],
+  ),
+);
+
+/// Avvisa in fondo alla pagina o, da un pannello che la coprirebbe, con un
+/// dialogo.
+void showMessage(BuildContext context, String text) {
+  if (ModalRoute.of(context) is PopupRoute) {
+    showNotice(context, text);
+    return;
+  }
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
+}
 
 /// Esegue una modifica e, se fallisce, lo dice all'utente.
 ///

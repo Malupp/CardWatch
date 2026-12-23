@@ -24,17 +24,11 @@ Future<void> showWishSheet(BuildContext context, String cardId) =>
 /// Chiede il permesso per gli avvisi e, se manca, spiega cosa comporta.
 Future<void> askNotifications(BuildContext context) async {
   final notifications = context.read<PriceNotifications>();
-  final messenger = ScaffoldMessenger.of(context);
-  if (await notifications.requestPermission()) return;
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      const SnackBar(
-        content: Text(
-          "Notifiche non attive: vedrai gli obiettivi raggiunti nell'app.",
-        ),
-      ),
-    );
+  if (await notifications.requestPermission() || !context.mounted) return;
+  await showNotice(
+    context,
+    "Notifiche non attive: vedrai gli obiettivi raggiunti nell'app.",
+  );
 }
 
 class _WishSheet extends StatelessWidget {

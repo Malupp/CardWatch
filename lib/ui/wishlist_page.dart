@@ -6,13 +6,14 @@ import '../data/library.dart';
 import '../data/market_prices.dart';
 import '../domain/money.dart';
 import '../domain/wishlist.dart';
+import 'export_pdf.dart';
 import 'search_page.dart';
 import 'set_picker_page.dart';
 import 'widgets/common.dart';
 import 'wishlist_sheet.dart';
 import 'wishlists_page.dart';
 
-enum _WishlistAction { rename, delete }
+enum _WishlistAction { pdf, rename, delete }
 
 class WishlistPage extends StatelessWidget {
   const WishlistPage({super.key, required this.wishlistId});
@@ -27,6 +28,11 @@ class WishlistPage extends StatelessWidget {
     final library = context.read<Library>();
     final navigator = Navigator.of(context);
     switch (action) {
+      case _WishlistAction.pdf:
+        await exportWith(
+          context,
+          (library, prices) => wishlistReport(wishlist, library, prices),
+        );
       case _WishlistAction.rename:
         final name = await askName(
           context,
@@ -81,12 +87,17 @@ class WishlistPage extends StatelessWidget {
           PopupMenuButton<_WishlistAction>(
             tooltip: 'Altre azioni',
             onSelected: (action) => _run(context, wishlist, action),
-            itemBuilder: (_) => const [
-              PopupMenuItem(
+            itemBuilder: (_) => [
+              if (cards.isNotEmpty)
+                const PopupMenuItem(
+                  value: _WishlistAction.pdf,
+                  child: Text('Esporta PDF'),
+                ),
+              const PopupMenuItem(
                 value: _WishlistAction.rename,
                 child: Text('Rinomina'),
               ),
-              PopupMenuItem(
+              const PopupMenuItem(
                 value: _WishlistAction.delete,
                 child: Text('Elimina'),
               ),

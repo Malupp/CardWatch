@@ -312,8 +312,20 @@ FROM owned_cards o JOIN printings p ON p.id = o.printing_id''';
   static Future<void> upsertPrinting(
     DatabaseExecutor db,
     Printing printing,
-  ) async {
-    final updated = await db.update(
+  ) {
+    final batch = db.batch();
+    queuePrinting(batch, printing);
+    return batch.commit(noResult: true);
+  }
+
+  /// Come [upsertPrinting], per salvare molte stampe in una volta sola.
+  static void queuePrinting(Batch batch, Printing printing) => batch
+    ..insert(
+      'printings',
+      printing.toRow(),
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    )
+    ..update(
       'printings',
       printing.toRow()
         ..remove('id')
@@ -322,6 +334,4 @@ FROM owned_cards o JOIN printings p ON p.id = o.printing_id''';
       where: 'id = ?',
       whereArgs: [printing.id],
     );
-    if (updated == 0) await db.insert('printings', printing.toRow());
-  }
 }

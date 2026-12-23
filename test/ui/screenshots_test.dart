@@ -73,6 +73,12 @@ void main() {
     await shoot('1-home');
     await app.tap(find.text('Valore della raccolta'));
     await shoot('9-valore');
+    await app.tap(find.text('Simula una vendita'));
+    await shoot('10-vendita');
+    await app.tap(find.text('Cambia le condizioni'));
+    await shoot('11-condizioni');
+    await app.tap(find.byType(BackButton));
+    await app.tap(find.byType(BackButton));
     await app.tap(find.byType(BackButton));
     await app.tap(find.text('Rare e mitiche'));
     await shoot('2-raccoglitore');
@@ -81,7 +87,8 @@ void main() {
     await app.tap(find.text('Dettagli'));
     await shoot('4-dettagli');
     await app.tap(find.byTooltip('Chiudi'));
-    await app.tap(find.byTooltip('Modifica raccoglitore'));
+    await app.tap(find.byTooltip('Altre azioni'));
+    await app.tap(find.text('Modifica raccoglitore'));
     await shoot('5-modifica');
     await app.tap(find.bySemanticsLabel('4 per 4'));
     await app.tap(find.text('Salva'));

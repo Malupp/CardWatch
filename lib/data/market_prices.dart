@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,7 +19,9 @@ class MarketPrices extends ChangeNotifier {
     Future<File> Function()? file,
     this._preferences,
     this._guide,
+    Future<bool> Function()? onMobileData,
   }) : _client = client ?? http.Client(),
+       _onMobileData = onMobileData ?? _isOnMobileData,
        _file = file ?? _defaultFile;
 
   static final _source = Uri.https(
@@ -26,9 +29,11 @@ class MarketPrices extends ChangeNotifier {
     '/productCatalog/priceGuide/price_guide_1.json',
   );
   static const _automaticKey = 'automatic_prices';
+  static const _mobileKey = 'prices_on_mobile_data';
 
   final http.Client _client;
   final Future<File> Function() _file;
+  final Future<bool> Function() _onMobileData;
   final SharedPreferences? _preferences;
   PriceGuide? _guide;
   bool _updating = false;
@@ -45,6 +50,22 @@ class MarketPrices extends ChangeNotifier {
   Future<void> setAutomatic(bool value) async {
     await _preferences?.setBool(_automaticKey, value);
     notifyListeners();
+  }
+
+  /// Il listino pesa quasi 30 MB: sulla rete mobile si scarica da solo
+  /// unicamente se l'utente lo permette.
+  bool get mobileData => _preferences?.getBool(_mobileKey) ?? false;
+
+  Future<void> setMobileData(bool value) async {
+    await _preferences?.setBool(_mobileKey, value);
+    notifyListeners();
+  }
+
+  static Future<bool> _isOnMobileData() async {
+    final networks = await Connectivity().checkConnectivity();
+    return networks.contains(ConnectivityResult.mobile) &&
+        !networks.contains(ConnectivityResult.wifi) &&
+        !networks.contains(ConnectivityResult.ethernet);
   }
 
   static Future<File> _defaultFile() async =>
@@ -84,7 +105,8 @@ class MarketPrices extends ChangeNotifier {
     if (!automatic || _isFresh) return false;
     // Il controllo in background potrebbe averlo gia' scaricato.
     await load();
-    return _isFresh ? false : update();
+    if (_isFresh || !mobileData && await _onMobileData()) return false;
+    return update();
   }
 
   bool get _isFresh => switch (_guide) {

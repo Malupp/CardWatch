@@ -6,6 +6,7 @@ import '../data/library.dart';
 import '../data/market_prices.dart';
 import '../domain/card_attributes.dart';
 import '../domain/money.dart';
+import 'export_pdf.dart';
 import 'widgets/card_image.dart';
 import 'widgets/common.dart';
 import 'widgets/price_view.dart';
@@ -145,6 +146,14 @@ class _CardSheet extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 16),
+          TextButton.icon(
+            onPressed: () => exportWith(
+              context,
+              (library, prices) => singleCardReport(card, library, prices),
+            ),
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            label: const Text('Esporta PDF'),
+          ),
           TextButton.icon(
             onPressed: () => _remove(context, library),
             icon: const Icon(Icons.delete_outline),

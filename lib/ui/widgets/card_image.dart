@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +19,16 @@ final _cardImageCache = CacheManager(
   ),
 );
 
+/// Immagine dal telefono o dalla rete, `null` se non si riesce ad averla.
+Future<Uint8List?> loadCardImage(String url) async {
+  try {
+    return await (await _cardImageCache.getSingleFile(url)).readAsBytes();
+  } catch (error) {
+    debugPrint('Immagine non disponibile: $error');
+    return null;
+  }
+}
+
 /// Le carte vere hanno angoli di circa 3 mm su 63 di larghezza.
 double cardCornerRadius(double width) => width * 3 / 63;
 
@@ -30,8 +42,7 @@ class CardImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var url = printing.imageUrl;
-    if (small) url = url?.replaceFirst('/normal/', '/small/');
+    final url = small ? printing.smallImageUrl : printing.imageUrl;
     final fallback = _NameOnly(printing.name);
     // Il nome della carta e' gia' letto da chi la contiene.
     return ExcludeSemantics(

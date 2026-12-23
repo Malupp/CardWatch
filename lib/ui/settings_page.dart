@@ -101,9 +101,20 @@ class SettingsPage extends StatelessWidget {
               SwitchListTile(
                 secondary: const Icon(Icons.sync),
                 title: const Text('Aggiorna ogni giorno'),
-                subtitle: const Text("Anche in background e su rete mobile. Serve per gli avvisi"),
+                subtitle: const Text(
+                  'Anche in background. Serve per gli avvisi',
+                ),
                 value: prices.automatic,
                 onChanged: prices.setAutomatic,
+              ),
+              SwitchListTile(
+                secondary: const Icon(Icons.signal_cellular_alt),
+                title: const Text('Usa anche la rete mobile'),
+                subtitle: const Text(
+                  'Quasi 30 MB al giorno. Se è spento aspetta il Wi-Fi',
+                ),
+                value: prices.automatic && prices.mobileData,
+                onChanged: prices.automatic ? prices.setMobileData : null,
               ),
             ],
           ),

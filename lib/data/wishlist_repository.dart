@@ -77,16 +77,22 @@ FROM wishlist_cards w JOIN printings p ON p.id = w.printing_id''';
     String wishlistId,
     Iterable<({Printing printing, bool isFoil})> cards,
   ) => _db.transaction((txn) async {
+    // Un invio solo: un set intero, carta per carta, richiede vari secondi.
+    final batch = txn.batch();
     for (final card in cards) {
-      await CollectionRepository.upsertPrinting(txn, card.printing);
-      await _insertCard(
-        txn,
-        wishlistId: wishlistId,
-        printingId: card.printing.id,
-        isFoil: card.isFoil,
-        quantity: 1,
+      CollectionRepository.queuePrinting(batch, card.printing);
+      batch.insert(
+        'wishlist_cards',
+        _cardRow(
+          wishlistId: wishlistId,
+          printingId: card.printing.id,
+          isFoil: card.isFoil,
+          quantity: 1,
+        ),
+        conflictAlgorithm: ConflictAlgorithm.ignore,
       );
     }
+    await batch.commit(noResult: true);
   });
 
   Future<void> setQuantity(String cardId, int quantity) => _db.update(
@@ -201,7 +207,25 @@ FROM wishlist_cards w JOIN printings p ON p.id = w.printing_id''';
     required bool isFoil,
     required int quantity,
     int? targetCents,
-  }) => db.insert('wishlist_cards', {
+  }) => db.insert(
+    'wishlist_cards',
+    _cardRow(
+      wishlistId: wishlistId,
+      printingId: printingId,
+      isFoil: isFoil,
+      quantity: quantity,
+      targetCents: targetCents,
+    ),
+    conflictAlgorithm: ConflictAlgorithm.ignore,
+  );
+
+  static Map<String, Object?> _cardRow({
+    required String wishlistId,
+    required String printingId,
+    required bool isFoil,
+    required int quantity,
+    int? targetCents,
+  }) => {
     'id': const Uuid().v4(),
     'wishlist_id': wishlistId,
     'printing_id': printingId,
@@ -209,5 +233,5 @@ FROM wishlist_cards w JOIN printings p ON p.id = w.printing_id''';
     'quantity': quantity,
     'target_cents': targetCents,
     'created_at': DateTime.now().toUtc().toIso8601String(),
-  }, conflictAlgorithm: ConflictAlgorithm.ignore);
+  };
 }

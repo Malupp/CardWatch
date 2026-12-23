@@ -14,9 +14,13 @@ import '../domain/valuation.dart';
 import 'binder_form_page.dart';
 import 'binders_page.dart';
 import 'card_sheet.dart';
+import 'export_pdf.dart';
+import 'sale_page.dart';
 import 'search_page.dart';
 import 'widgets/card_image.dart';
 import 'widgets/common.dart';
+
+enum _BinderAction { edit, sale, pdf }
 
 /// Raccoglitore aperto. Le carte si spostano trascinandole (pressione lunga)
 /// oppure toccando prima la carta e poi la tasca.
@@ -73,6 +77,18 @@ class _BinderPageState extends State<BinderPage> {
       builder: (_) => SearchPage(binderId: widget.binderId, slot: slot),
     ),
   );
+
+  Future<void> _run(Binder binder, _BinderAction action) => switch (action) {
+    _BinderAction.edit => _edit(binder),
+    _BinderAction.sale => Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => SalePage(binderId: binder.id)),
+    ),
+    _BinderAction.pdf => exportWith(
+      context,
+      (library, prices) => binderReport(binder, library, prices),
+    ),
+  };
 
   Future<void> _edit(Binder binder) async {
     final firstSlot = _page * binder.format.slotsPerPage;
@@ -131,18 +147,31 @@ class _BinderPageState extends State<BinderPage> {
         toolbarHeight: 12 + MediaQuery.textScalerOf(context).scale(56),
         actions: [
           RoundButton(
-            icon: Icons.tune,
-            tooltip: 'Modifica raccoglitore',
-            onPressed: () => _edit(binder),
-          ),
-          const SizedBox(width: 8),
-          RoundButton(
             icon: Icons.add,
             tooltip: 'Aggiungi carta',
             primary: true,
             onPressed: _addCard,
           ),
-          const SizedBox(width: 16),
+          PopupMenuButton<_BinderAction>(
+            tooltip: 'Altre azioni',
+            onSelected: (action) => _run(binder, action),
+            itemBuilder: (_) => [
+              const PopupMenuItem(
+                value: _BinderAction.edit,
+                child: Text('Modifica raccoglitore'),
+              ),
+              if (slots.isNotEmpty) ...const [
+                PopupMenuItem(
+                  value: _BinderAction.sale,
+                  child: Text('Simula una vendita'),
+                ),
+                PopupMenuItem(
+                  value: _BinderAction.pdf,
+                  child: Text('Esporta PDF'),
+                ),
+              ],
+            ],
+          ),
         ],
       ),
       body: SafeArea(
