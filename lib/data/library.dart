@@ -4,39 +4,39 @@ import 'package:sqflite/sqflite.dart';
 import '../domain/binder.dart';
 import '../domain/owned_card.dart';
 import '../domain/printing.dart';
-import '../domain/tracked_card.dart';
 import '../domain/valuation.dart';
+import '../domain/wishlist.dart';
 import 'backup_service.dart';
 import 'collection_repository.dart';
 import 'market_history_repository.dart';
 import 'price_guide.dart';
-import 'tracking_repository.dart';
+import 'wishlist_repository.dart';
 
 /// Stato osservabile della raccolta, sempre riletto dal database.
 class Library extends ChangeNotifier {
   Library(Database db)
     : _collection = CollectionRepository(db),
-      _tracking = TrackingRepository(db),
+      _wishes = WishlistRepository(db),
       _market = MarketHistoryRepository(db),
       _backup = BackupService(db);
 
   final CollectionRepository _collection;
-  final TrackingRepository _tracking;
+  final WishlistRepository _wishes;
   final MarketHistoryRepository _market;
   final BackupService _backup;
 
   List<Binder> binders = const [];
   List<OwnedCard> cards = const [];
   List<Printing> toReview = const [];
-  List<TrackedCard> tracked = const [];
-  Map<String, int> latestPrices = const {};
+  List<Wishlist> wishlists = const [];
+  List<WishlistCard> wishlistCards = const [];
 
   Future<void> refresh() async {
     binders = await _collection.binders();
     cards = await _collection.allCards();
     toReview = await _collection.printingsToReview();
-    tracked = await _tracking.trackedCards();
-    latestPrices = await _tracking.latestPrices();
+    wishlists = await _wishes.wishlists();
+    wishlistCards = await _wishes.cards();
     notifyListeners();
   }
 
@@ -46,11 +46,27 @@ class Library extends ChangeNotifier {
 
   OwnedCard? card(String id) => cards.where((c) => c.id == id).firstOrNull;
 
-  /// Stampe possedute o monitorate.
+  /// Stampe possedute o desiderate.
   Iterable<Printing> get printings => [
     for (final card in cards) card.printing,
-    for (final card in tracked) card.printing,
+    for (final card in wishlistCards) card.printing,
   ];
+
+  Wishlist? wishlist(String id) =>
+      wishlists.where((w) => w.id == id).firstOrNull;
+
+  WishlistCard? wishlistCard(String id) =>
+      wishlistCards.where((c) => c.id == id).firstOrNull;
+
+  Iterable<WishlistCard> wishesIn(String wishlistId) =>
+      wishlistCards.where((c) => c.wishlistId == wishlistId);
+
+  /// Copie possedute della stessa stampa e finitura.
+  int ownedOf(WishlistCard wish) => _copies(
+    cards.where(
+      (c) => c.printing.id == wish.printing.id && c.isFoil == wish.isFoil,
+    ),
+  );
 
   Iterable<OwnedCard> cardsIn(String binderId) =>
       cards.where((c) => c.binderId == binderId);
@@ -160,11 +176,48 @@ class Library extends ChangeNotifier {
   Future<void> replacePrinting(String oldId, Printing replacement) =>
       _change(() => _collection.replacePrinting(oldId, replacement));
 
-  Future<void> setTarget(String trackedId, int? cents) =>
-      _change(() => _tracking.setTarget(trackedId, cents));
+  Future<String> createWishlist({
+    required String gameId,
+    required String name,
+  }) => _change(() => _wishes.create(gameId: gameId, name: name));
 
-  Future<void> untrack(String trackedId) =>
-      _change(() => _tracking.untrack(trackedId));
+  Future<void> renameWishlist(String id, String name) =>
+      _change(() => _wishes.rename(id, name));
+
+  Future<void> deleteWishlist(String id) => _change(() => _wishes.delete(id));
+
+  Future<void> addWish(
+    String wishlistId, {
+    required Printing printing,
+    required bool isFoil,
+    int quantity = 1,
+    int? targetCents,
+  }) => _change(
+    () => _wishes.add(
+      wishlistId,
+      printing: printing,
+      isFoil: isFoil,
+      quantity: quantity,
+      targetCents: targetCents,
+    ),
+  );
+
+  Future<void> addWishes(
+    String wishlistId,
+    Iterable<({Printing printing, bool isFoil})> cards,
+  ) => _change(() => _wishes.addAll(wishlistId, cards));
+
+  Future<void> setWishQuantity(String cardId, int quantity) =>
+      _change(() => _wishes.setQuantity(cardId, quantity));
+
+  Future<void> setWishTarget(String cardId, int? cents) =>
+      _change(() => _wishes.setTarget(cardId, cents));
+
+  Future<void> removeWish(String cardId) =>
+      _change(() => _wishes.remove(cardId));
+
+  Future<List<WishlistAlert>> collectAlerts(PriceGuide guide) =>
+      _wishes.collectAlerts(guide);
 
   Future<void> setCardmarketIds(Map<String, int> ids) =>
       _change(() => _collection.setCardmarketIds(ids));

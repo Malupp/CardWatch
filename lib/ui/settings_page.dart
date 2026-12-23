@@ -101,7 +101,7 @@ class SettingsPage extends StatelessWidget {
               SwitchListTile(
                 secondary: const Icon(Icons.sync),
                 title: const Text('Aggiorna ogni giorno'),
-                subtitle: const Text("All'apertura dell'app, anche su rete mobile"),
+                subtitle: const Text("Anche in background e su rete mobile. Serve per gli avvisi"),
                 value: prices.automatic,
                 onChanged: prices.setAutomatic,
               ),
@@ -111,7 +111,7 @@ class SettingsPage extends StatelessWidget {
         ListTile(
           leading: const Icon(Icons.save_alt),
           title: const Text('Salva un backup'),
-          subtitle: const Text('Raccoglitori, carte e tracking in un file'),
+          subtitle: const Text('Raccoglitori, carte e wishlist in un file'),
           onTap: () => _export(context),
         ),
         ListTile(

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:card_watch/app/app.dart';
+import 'package:card_watch/app/price_notifications.dart';
 import 'package:card_watch/data/library.dart';
 import 'package:card_watch/data/market_prices.dart';
 import 'package:card_watch/data/price_guide.dart';
@@ -17,6 +18,17 @@ import 'package:sqflite/sqflite.dart';
 
 import '../data/test_database.dart';
 import '../support/scryfall_fixtures.dart';
+
+/// Conta le richieste di permesso invece di aprire quella di Android.
+class FakeNotifications extends PriceNotifications {
+  int requests = 0;
+
+  @override
+  Future<bool> requestPermission() async {
+    requests++;
+    return true;
+  }
+}
 
 /// App completa con database in memoria e Scryfall simulato.
 class AppHarness {
@@ -37,6 +49,7 @@ class AppHarness {
     }
   }
 
+  final notifications = FakeNotifications();
   final WidgetTester tester;
   final Database db;
   final Library library;
@@ -116,6 +129,7 @@ class AppHarness {
           guide: guide,
           client: MockClient((_) async => http.Response('', 500)),
         ),
+        notifications: notifications,
         scryfall: ScryfallClient(
           minInterval: Duration.zero,
           client: MockClient(

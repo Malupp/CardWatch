@@ -83,6 +83,16 @@ void main() {
       'quantity': 2,
       'created_at': '2026-12-22',
     });
+    for (final (id, target) in [('t1', 300), ('t2', 500)]) {
+      await old.insert('tracked_cards', {
+        'id': id,
+        'printing_id': 'scryfall:tst/1',
+        'source': 'lowestOffer',
+        'is_foil': 0,
+        'target_cents': target,
+        'created_at': '2026-12-22',
+      });
+    }
     await old.close();
 
     final db = await AppDatabase.open(
@@ -94,5 +104,7 @@ void main() {
     await library.refresh();
     expect(library.cards.single.quantity, 2);
     expect(await library.marketHistory(), isEmpty);
+    expect(library.wishlistCards.single.targetCents, 500);
+    expect(library.wishlists.single.name, 'Monitorate');
   });
 }

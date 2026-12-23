@@ -22,6 +22,7 @@ class SearchResult {
     this.localizedName,
     this.priceCents,
     this.hasPlaceholderImage = false,
+    this.isFoilOnly = false,
   });
 
   factory SearchResult.fromJson(Map<String, dynamic> json) {
@@ -50,6 +51,11 @@ class SearchResult {
         'missing',
         'placeholder',
       }.contains(json['image_status']),
+      isFoilOnly: switch (json['finishes']) {
+        final List finishes when finishes.isNotEmpty =>
+          !finishes.contains('nonfoil'),
+        _ => false,
+      },
       priceCents: price == null ? null : parseCents(price),
     );
   }
@@ -65,6 +71,9 @@ class SearchResult {
   /// Scryfall non ha la scansione in questa lingua.
   final bool hasPlaceholderImage;
 
+  /// Stampa che esiste solo in versione foil.
+  final bool isFoilOnly;
+
   /// Completa una stampa tradotta con prezzo e immagine di quella principale.
   SearchResult completedWith(SearchResult main) => SearchResult(
     printing: hasPlaceholderImage
@@ -74,7 +83,24 @@ class SearchResult {
           ),
     localizedName: localizedName,
     priceCents: priceCents ?? main.priceCents,
+    isFoilOnly: isFoilOnly,
   );
+}
+
+class CardSet {
+  const CardSet({
+    required this.code,
+    required this.name,
+    required this.cardCount,
+    this.releasedAt,
+  });
+
+  final String code;
+  final String name;
+  final int cardCount;
+
+  /// `yyyy-MM-dd`.
+  final String? releasedAt;
 }
 
 class SearchPageData {
@@ -127,6 +153,32 @@ class ScryfallClient {
       '"${clean.split(' // ').first}"$language',
       order: 'released',
     );
+  }
+
+  /// Tutti i set stampati su carta, dal piu' recente.
+  Future<List<CardSet>> sets() async {
+    final json = await _json(Uri.https('api.scryfall.com', '/sets'));
+    return [
+      for (final set in (json?['data'] as List? ?? const []).cast<Map>())
+        if (set['digital'] != true && (set['card_count'] as int? ?? 0) > 0)
+          CardSet(
+            code: set['code'] as String,
+            name: set['name'] as String,
+            cardCount: set['card_count'] as int,
+            releasedAt: set['released_at'] as String?,
+          ),
+    ];
+  }
+
+  /// Tutte le stampe di un set, in ordine di numero.
+  Future<List<SearchResult>> printingsInSet(String code) async {
+    var page = await searchExact('set:$code', order: 'set');
+    final results = [...page.results];
+    while (page.next case final next?) {
+      page = await loadMore(next);
+      results.addAll(page.results);
+    }
+    return results;
   }
 
   /// Cerca per nome, prima in inglese e poi fra le carte stampate in italiano.

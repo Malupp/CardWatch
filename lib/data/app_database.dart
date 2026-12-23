@@ -1,9 +1,11 @@
 import 'package:sqflite/sqflite.dart';
 
+import 'wishlist_repository.dart';
+
 /// Apertura e schema del database locale.
 abstract final class AppDatabase {
   static const fileName = 'cardwatch.db';
-  static const schemaVersion = 2;
+  static const schemaVersion = 3;
 
   /// [factory] permette ai test di usare un database in memoria.
   static Future<Database> open({DatabaseFactory? factory, String? path}) {
@@ -17,6 +19,7 @@ abstract final class AppDatabase {
           for (final statement in [...schemaV1, ...schemaV2]) {
             await db.execute(statement);
           }
+          await _upgradeToV3(db);
         },
         onUpgrade: (db, from, _) async {
           if (from < 2) {
@@ -24,10 +27,45 @@ abstract final class AppDatabase {
               await db.execute(statement);
             }
           }
+          if (from < 3) await _upgradeToV3(db);
         },
       ),
     );
   }
+
+  /// Le wishlist sostituiscono le carte monitorate. I vecchi prezzi non
+  /// passano allo storico: erano offerte CardTrader, non confrontabili.
+  static Future<void> _upgradeToV3(Database db) async {
+    for (final statement in schemaV3) {
+      await db.execute(statement);
+    }
+    await WishlistRepository.importTracked(db, await db.query('tracked_cards'));
+    await db.execute('DROP TABLE price_points');
+    await db.execute('DROP TABLE tracked_cards');
+  }
+
+  static const schemaV3 = [
+    '''
+CREATE TABLE wishlists (
+  id TEXT PRIMARY KEY NOT NULL,
+  game_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  created_at TEXT NOT NULL
+)''',
+    '''
+CREATE TABLE wishlist_cards (
+  id TEXT PRIMARY KEY NOT NULL,
+  wishlist_id TEXT NOT NULL REFERENCES wishlists(id) ON DELETE CASCADE,
+  printing_id TEXT NOT NULL REFERENCES printings(id),
+  is_foil INTEGER NOT NULL CHECK (is_foil IN (0, 1)),
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  target_cents INTEGER CHECK (target_cents >= 0),
+  alerted INTEGER NOT NULL DEFAULT 0 CHECK (alerted IN (0, 1)),
+  created_at TEXT NOT NULL,
+  UNIQUE (wishlist_id, printing_id, is_foil)
+)''',
+    'CREATE INDEX wishlist_cards_printing ON wishlist_cards(printing_id)',
+  ];
 
   /// Prezzi Cardmarket.
   static const schemaV2 = [

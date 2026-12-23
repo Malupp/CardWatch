@@ -81,13 +81,16 @@ class MarketPrices extends ChangeNotifier {
 
   /// Aggiorna se l'automatismo e' attivo e il listino e' vecchio.
   Future<bool> updateIfNeeded() async {
-    final current = _guide;
-    if (!automatic) return false;
-    if (current != null && !isStale(current.downloadedAt, DateTime.now())) {
-      return false;
-    }
-    return update();
+    if (!automatic || _isFresh) return false;
+    // Il controllo in background potrebbe averlo gia' scaricato.
+    await load();
+    return _isFresh ? false : update();
   }
+
+  bool get _isFresh => switch (_guide) {
+    final guide? => !isStale(guide.downloadedAt, DateTime.now()),
+    null => false,
+  };
 
   /// Scarica il listino. In caso di errore resta valido quello precedente.
   Future<bool> update() async {
@@ -105,7 +108,9 @@ class MarketPrices extends ChangeNotifier {
       final guide = await _parse(response.bodyBytes, DateTime.now());
       // Prima il file completo, poi il cambio di nome: mai un file a meta'.
       final file = await _file();
-      final temporary = File('${file.path}.tmp');
+      final temporary = File(
+        '${file.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
+      );
       await temporary.writeAsBytes(guide.toBytes(), flush: true);
       await temporary.rename(file.path);
       _guide = guide;

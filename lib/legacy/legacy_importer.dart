@@ -6,12 +6,10 @@ import 'package:sqflite/sqflite.dart';
 import '../domain/binder.dart';
 import '../domain/money.dart';
 import '../domain/printing.dart';
-import '../domain/tracked_card.dart';
 import 'card_group.dart';
 import 'card_marketplace.dart';
-import 'price_snapshot.dart';
 import '../data/collection_repository.dart';
-import '../data/tracking_repository.dart';
+import '../data/wishlist_repository.dart';
 
 class LegacyImportReport {
   const LegacyImportReport({
@@ -69,7 +67,6 @@ class LegacyImporter {
     final collection = read('collection', CardMarketplace.fromJson);
     final watchlist = read('watchlist', CardMarketplace.fromJson);
     final groups = read('collection_groups', CardGroup.fromJson);
-    final snapshots = _snapshots(onInvalid: () => skipped++);
 
     // Ogni gruppo diventa un raccoglitore. Una carta occupa una sola tasca:
     // se era in piu' gruppi resta nel primo.
@@ -110,32 +107,22 @@ class LegacyImporter {
       );
     }
 
+    final tracked = <Map<String, Object?>>[];
     for (final card in watchlist) {
       final printing = _printing(card);
       if (printing.needsReview) needsReview++;
       await CollectionRepository.upsertPrinting(txn, printing);
       final threshold = card.priceThresholdEur;
-      final trackedId = await TrackingRepository.insertTracked(
-        txn,
-        printingId: printing.id,
-        source: PriceSource.lowestOffer,
-        isFoil: card.isFoil,
-        language: _known(card.language),
-        condition: _known(card.condition),
+      tracked.add({
+        'printing_id': printing.id,
+        'is_foil': card.isFoil ? 1 : 0,
         // Senza soglia la v1 avvisava sotto il prezzo salvato.
-        targetCents: threshold == null
+        'target_cents': threshold == null
             ? parseCents(card.price.formatted)
             : (threshold * 100).round(),
-      );
-      for (final point in snapshots[_legacyKey(card)] ?? const []) {
-        await TrackingRepository.insertPrice(
-          txn,
-          trackedId,
-          (point.priceEur * 100).round(),
-          point.date,
-        );
-      }
+      });
     }
+    await WishlistRepository.importTracked(txn, tracked);
 
     await txn.insert('meta', {
       'name': _doneKey,
@@ -150,32 +137,7 @@ class LegacyImporter {
     );
   });
 
-  Map<String, List<PriceSnapshot>> _snapshots({
-    required void Function() onInvalid,
-  }) {
-    final result = <String, List<PriceSnapshot>>{};
-    final text = _prefs.getString('price_snapshots');
-    if (text == null || text.isEmpty) return result;
-    try {
-      final decoded = jsonDecode(text) as Map<String, dynamic>;
-      decoded.forEach((key, value) {
-        final points = <PriceSnapshot>[];
-        for (final item in value as List) {
-          try {
-            points.add(PriceSnapshot.fromJson(item as Map<String, dynamic>));
-          } catch (_) {
-            onInvalid();
-          }
-        }
-        result[key] = points;
-      });
-    } catch (_) {
-      onInvalid();
-    }
-    return result;
-  }
-
-  /// Chiave usata dalla v1 per gruppi e storico.
+  /// Chiave usata dalla v1 per i gruppi.
   static String _legacyKey(CardMarketplace card) =>
       '${card.expansion.nameEn}__${card.user.username}';
 

@@ -112,21 +112,28 @@ FROM owned_cards o JOIN printings p ON p.id = o.printing_id''';
     return rows.map(Printing.fromRow).toList();
   }
 
-  /// Sostituisce una stampa ovunque sia usata, nella raccolta e nel tracking.
+  /// Sostituisce una stampa ovunque sia usata, nella raccolta e nelle wishlist.
   Future<void> replacePrinting(String oldId, Printing replacement) {
     if (oldId == replacement.id) {
       throw ArgumentError.value(oldId, 'oldId', 'stampa identica');
     }
     return _db.transaction((txn) async {
       await upsertPrinting(txn, replacement);
-      for (final table in ['owned_cards', 'tracked_cards']) {
+      for (final table in ['owned_cards', 'wishlist_cards']) {
         await txn.update(
           table,
           {'printing_id': replacement.id},
           where: 'printing_id = ?',
           whereArgs: [oldId],
+          conflictAlgorithm: ConflictAlgorithm.ignore,
         );
       }
+      // Restano solo i doppioni: la stampa giusta era gia' nella wishlist.
+      await txn.delete(
+        'wishlist_cards',
+        where: 'printing_id = ?',
+        whereArgs: [oldId],
+      );
       await txn.delete('printings', where: 'id = ?', whereArgs: [oldId]);
     });
   }

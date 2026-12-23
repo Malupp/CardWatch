@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:card_watch/data/collection_repository.dart';
 import 'package:card_watch/legacy/legacy_importer.dart';
-import 'package:card_watch/data/tracking_repository.dart';
+import 'package:card_watch/data/wishlist_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
@@ -105,31 +105,30 @@ void main() {
     expect(cards.every((c) => c.printing.needsReview), isTrue);
   });
 
-  test('importa obiettivo e storico della watchlist', () async {
-    await import({
+  test('la watchlist diventa una wishlist con gli obiettivi', () async {
+    final report = await import({
       'watchlist': [
         legacyCard('Uno', threshold: 3.5),
-        legacyCard('Due', seller: 'luigi', price: '1.234,50 €'),
+        legacyCard('Due', seller: 'luigi', blueprintId: 11, price: '1.234,50 €'),
+        // Stessa stampa da un altro venditore: resta l'obiettivo piu' alto.
+        legacyCard('Uno', seller: 'peach', threshold: 4),
       ],
-      'price_snapshots': jsonEncode({
-        'Set A__mario': [
-          {'date': '2026-05-01T10:00:00', 'price': 5.0},
-          {'date': '2026-05-02T10:00:00', 'price': 4.2},
-        ],
-      }),
     });
 
-    final repository = TrackingRepository(db);
-    final cards = await repository.trackedCards();
-    expect(cards.map((c) => c.targetCents), [350, 123450]);
-    final history = await repository.history(cards.first.id);
-    expect(history.map((p) => p.cents), [500, 420]);
+    expect(report!.tracked, 3);
+    final repository = WishlistRepository(db);
+    expect((await repository.wishlists()).single.name, 'Monitorate');
+    final cards = await repository.cards();
+    expect(cards.map((c) => (c.printing.name, c.targetCents, c.isFoil)), [
+      ('Uno', 400, true),
+      ('Due', 123450, true),
+    ]);
   });
 
   test('salta le voci corrotte e importa le altre', () async {
     final report = await import({
       'collection': ['{rotto', legacyCard('Uno')],
-      'price_snapshots': 'non json',
+      'watchlist': ['[]'],
     });
     expect(report!.owned, 1);
     expect(report.skipped, 2);

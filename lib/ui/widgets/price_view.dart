@@ -2,9 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/theme.dart';
+import '../../data/library.dart';
 import '../../data/market_prices.dart';
 import '../../domain/money.dart';
 import '../../domain/printing.dart';
+import '../../domain/valuation.dart';
+import 'value_chart.dart';
 
 /// Prezzo principale: tendenza Cardmarket o, se manca, prezzo di Scryfall.
 class MainPrice extends StatelessWidget {
@@ -101,4 +104,39 @@ class PriceDetails extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Andamento del prezzo di una carta, da quando se ne hanno almeno due.
+class PriceTrend extends StatefulWidget {
+  const PriceTrend({super.key, required this.cardmarketId, required this.isFoil});
+
+  final int cardmarketId;
+  final bool isFoil;
+
+  @override
+  State<PriceTrend> createState() => _PriceTrendState();
+}
+
+class _PriceTrendState extends State<PriceTrend> {
+  late final Future<List<MarketPoint>> _history = context
+      .read<Library>()
+      .marketHistory(widget.cardmarketId);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: _history,
+    builder: (_, snapshot) {
+      final points = [
+        for (final point in snapshot.data ?? const <MarketPoint>[])
+          if ((widget.isFoil ? point.foilCents : point.cents) case final cents?)
+            (day: point.day, cents: cents),
+      ];
+      // Senza almeno due giorni non c'e' un andamento da mostrare.
+      if (points.length < 2) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: ValueChart(points),
+      );
+    },
+  );
 }

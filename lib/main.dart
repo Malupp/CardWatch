@@ -2,9 +2,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:workmanager/workmanager.dart';
 
 import 'app/app.dart';
+import 'app/price_check.dart';
+import 'app/price_notifications.dart';
 import 'app/theme.dart';
 import 'data/app_database.dart';
 import 'data/cardmarket_linker.dart';
@@ -33,6 +34,7 @@ class Bootstrap extends StatefulWidget {
 
 class _BootstrapState extends State<Bootstrap> {
   final _scryfall = ScryfallClient();
+  final _notifications = PriceNotifications();
   late Future<_Services> _services = _open();
   _Services? _running;
   late final AppLifecycleListener _lifecycle;
@@ -70,10 +72,9 @@ class _BootstrapState extends State<Bootstrap> {
   /// Lavori non essenziali: se falliscono, l'app resta utilizzabile.
   Future<void> _afterStart(Library library) async {
     try {
-      // La v1 aveva registrato un controllo periodico che ora non esiste piu'.
-      await Workmanager().cancelAll();
+      await schedulePriceCheck(await SharedPreferences.getInstance());
     } catch (error) {
-      debugPrint('Annullamento dei controlli v1 non riuscito: $error');
+      debugPrint('Controllo in background non registrato: $error');
     }
     try {
       await matchLegacyPrintings(library, _scryfall);
@@ -88,15 +89,13 @@ class _BootstrapState extends State<Bootstrap> {
     await _refreshPrices();
   }
 
-  /// Aggiorna il listino se serve e salva i prezzi del giorno.
   Future<void> _refreshPrices() async {
     final services = _running;
     if (services == null) return;
     try {
-      await services.prices.updateIfNeeded();
-      if (services.prices.guide case final guide?) {
-        await services.library.recordMarketPrices(guide);
-      }
+      // Con l'app aperta gli obiettivi raggiunti si vedono in home: qui
+      // serve solo a non notificarli di nuovo piu' tardi.
+      await checkPrices(services.library, services.prices);
     } catch (error) {
       debugPrint('Prezzi non aggiornati: $error');
     }
@@ -110,6 +109,7 @@ class _BootstrapState extends State<Bootstrap> {
         return CardWatchApp(
           library: services.library,
           prices: services.prices,
+          notifications: _notifications,
           scryfall: _scryfall,
         );
       }

@@ -20,6 +20,7 @@ class SearchPage extends StatelessWidget {
     super.key,
     this.binderId,
     this.slot,
+    this.wishlistId,
     this.initialText = '',
     this.title = 'Aggiungi carta',
     this.onPick,
@@ -27,6 +28,7 @@ class SearchPage extends StatelessWidget {
 
   final String? binderId;
   final int? slot;
+  final String? wishlistId;
   final String initialText;
   final String title;
   final ValueChanged<Printing>? onPick;
@@ -38,6 +40,7 @@ class SearchPage extends StatelessWidget {
       showTitle: false,
       binderId: binderId,
       slot: slot,
+      wishlistId: wishlistId,
       initialText: initialText,
       onPick: onPick,
     ),
@@ -50,6 +53,7 @@ class SearchView extends StatefulWidget {
     this.showTitle = true,
     this.binderId,
     this.slot,
+    this.wishlistId,
     this.initialText = '',
     this.onPick,
   });
@@ -57,6 +61,7 @@ class SearchView extends StatefulWidget {
   final bool showTitle;
   final String? binderId;
   final int? slot;
+  final String? wishlistId;
   final String initialText;
 
   /// Se presente, il tocco restituisce la stampa invece di aggiungerla.
@@ -300,6 +305,7 @@ class _SearchViewState extends State<SearchView> {
           result: result,
           binderId: widget.binderId,
           slot: widget.slot,
+          wishlistId: widget.wishlistId,
         ),
       ),
     );

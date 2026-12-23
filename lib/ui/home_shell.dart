@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'binders_page.dart';
 import 'search_page.dart';
-import 'tracking_page.dart';
+import 'wishlists_page.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -20,7 +20,7 @@ class _HomeShellState extends State<HomeShell> {
       bottom: false,
       child: IndexedStack(
         index: _tab,
-        children: const [BindersPage(), TrackingPage(), SearchView()],
+        children: const [BindersPage(), WishlistsPage(), SearchView()],
       ),
     ),
     bottomNavigationBar: NavigationBar(
@@ -32,8 +32,8 @@ class _HomeShellState extends State<HomeShell> {
           label: 'Raccoglitori',
         ),
         NavigationDestination(
-          icon: Icon(Icons.trending_down),
-          label: 'Tracking',
+          icon: Icon(Icons.bookmark_border),
+          label: 'Wishlist',
         ),
         NavigationDestination(icon: Icon(Icons.search), label: 'Cerca'),
       ],

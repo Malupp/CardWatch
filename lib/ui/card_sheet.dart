@@ -6,11 +6,9 @@ import '../data/library.dart';
 import '../data/market_prices.dart';
 import '../domain/card_attributes.dart';
 import '../domain/money.dart';
-import '../domain/valuation.dart';
 import 'widgets/card_image.dart';
 import 'widgets/common.dart';
 import 'widgets/price_view.dart';
-import 'widgets/value_chart.dart';
 
 /// Dettaglio di una carta posseduta: copie, posizione, rimozione.
 Future<void> showCardSheet(BuildContext context, String cardId) =>
@@ -109,7 +107,7 @@ class _CardSheet extends StatelessWidget {
           const SizedBox(height: 16),
           PriceDetails(printing: card.printing, isFoil: card.isFoil),
           if (card.printing.cardmarketId case final id?)
-            _PriceTrend(cardmarketId: id, isFoil: card.isFoil),
+            PriceTrend(cardmarketId: id, isFoil: card.isFoil),
           const SizedBox(height: 20),
           LabeledField(
             label: 'Copie',
@@ -156,38 +154,4 @@ class _CardSheet extends StatelessWidget {
       ),
     );
   }
-}
-
-class _PriceTrend extends StatefulWidget {
-  const _PriceTrend({required this.cardmarketId, required this.isFoil});
-
-  final int cardmarketId;
-  final bool isFoil;
-
-  @override
-  State<_PriceTrend> createState() => _PriceTrendState();
-}
-
-class _PriceTrendState extends State<_PriceTrend> {
-  late final Future<List<MarketPoint>> _history = context
-      .read<Library>()
-      .marketHistory(widget.cardmarketId);
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder(
-    future: _history,
-    builder: (_, snapshot) {
-      final points = [
-        for (final point in snapshot.data ?? const <MarketPoint>[])
-          if ((widget.isFoil ? point.foilCents : point.cents) case final cents?)
-            (day: point.day, cents: cents),
-      ];
-      // Senza almeno due giorni non c'e' un andamento da mostrare.
-      if (points.length < 2) return const SizedBox.shrink();
-      return Padding(
-        padding: const EdgeInsets.only(top: 16),
-        child: ValueChart(points),
-      );
-    },
-  );
 }

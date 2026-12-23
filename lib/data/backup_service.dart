@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import 'wishlist_repository.dart';
+
 /// Backup completo del database in un unico testo JSON.
 class BackupService {
   BackupService(this._db);
@@ -9,18 +11,25 @@ class BackupService {
   final Database _db;
 
   static const _format = 'cardwatch-backup';
-  static const _version = 2;
+  static const _version = 3;
 
   /// In ordine di dipendenza: le tabelle riferite vengono prima.
   static const _tables = [
     'printings',
     'binders',
     'owned_cards',
-    'tracked_cards',
-    'price_points',
     'market_history',
+    'wishlists',
+    'wishlist_cards',
     'meta',
   ];
+
+  /// Versione del backup in cui e' comparsa ogni tabella aggiunta dopo la 1.
+  static const _addedIn = {
+    'market_history': 2,
+    'wishlists': 3,
+    'wishlist_cards': 3,
+  };
 
   Future<String> export() => _db.transaction((txn) async {
     final tables = <String, Object?>{};
@@ -44,7 +53,7 @@ class BackupService {
       throw const FormatException('Non e un backup di CardWatch');
     }
     final version = root['version'];
-    if (version != 1 && version != _version) {
+    if (version is! int || version < 1 || version > _version) {
       throw FormatException('Versione non supportata: $version');
     }
     final tables = root['tables'];
@@ -55,8 +64,7 @@ class BackupService {
         await txn.delete(table);
       }
       for (final table in _tables) {
-        // La versione 1 non aveva ancora lo storico di mercato.
-        if (version == 1 && table == 'market_history') continue;
+        if (version < (_addedIn[table] ?? 1)) continue;
         final rows = tables[table];
         if (rows is! List) throw FormatException('Manca la tabella $table');
         final columns = await _columns(txn, table);
@@ -66,6 +74,13 @@ class BackupService {
           }
           await txn.insert(table, Map<String, Object?>.from(row));
         }
+      }
+      if (version < 3) {
+        final tracked = tables['tracked_cards'];
+        if (tracked is! List) {
+          throw const FormatException('Manca la tabella tracked_cards');
+        }
+        await WishlistRepository.importTracked(txn, tracked.cast<Map>());
       }
     });
   }

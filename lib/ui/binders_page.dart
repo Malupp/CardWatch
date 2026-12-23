@@ -15,6 +15,7 @@ import 'unplaced_page.dart';
 import 'value_page.dart';
 import 'widgets/binder_cover.dart';
 import 'widgets/common.dart';
+import 'wishlists_page.dart';
 
 String countLabel(int count, String one, String many) =>
     '$count ${count == 1 ? one : many}';
@@ -29,6 +30,7 @@ class BindersPage extends StatelessWidget {
     final prices = context.watch<MarketPrices>();
     final unplaced = library.unplacedCopies();
     final review = library.toReview.length;
+    final reached = reachedTargets(library, prices).length;
     // Spazio per nome e conteggio, che crescono con il testo del telefono.
     final captionHeight = 8 + MediaQuery.textScalerOf(context).scale(44);
 
@@ -69,6 +71,18 @@ class BindersPage extends StatelessWidget {
             prices: prices,
             cents: valuate(library.cards, prices.ofCard).cents,
             onOpen: () => open(const ValuePage()),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (reached > 0) ...[
+          NoticeBar(
+            icon: Icons.bookmark_border,
+            text:
+                '${countLabel(reached, 'carta', 'carte')} '
+                'al prezzo obiettivo',
+            onTap: () => open(
+              const Scaffold(body: SafeArea(child: WishlistsPage())),
+            ),
           ),
           const SizedBox(height: 12),
         ],
