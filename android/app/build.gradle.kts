@@ -28,6 +28,11 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // La CI crea un'app di prova che convive con quella installata.
+        if (System.getenv("CARDWATCH_PREVIEW") == "true") {
+            applicationIdSuffix = ".preview"
+        }
     }
 
     buildTypes {

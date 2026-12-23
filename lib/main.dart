@@ -1,78 +1,104 @@
-import 'package:flutter/material.dart';
-import 'pages/main_layout.dart';
-import 'package:card_watch/services/notification_services.dart';
-import 'package:card_watch/services/price_alert_service.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
-import 'package:provider/provider.dart';
-import 'services/local_storage.dart';
 
-void callbackDispatcher() {
-  Workmanager().executeTask((task, inputData) async {
-    if (task == PriceAlertService.backgroundTaskName) {
-      await PriceAlertService.checkForLowerPrices();
-    }
-    return Future.value(true);
-  });
-}
+import 'app/app.dart';
+import 'app/theme.dart';
+import 'data/app_database.dart';
+import 'data/library.dart';
+import 'data/scryfall_client.dart';
+import 'legacy/legacy_importer.dart';
+import 'legacy/legacy_matcher.dart';
+import 'ui/settings_page.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await dotenv.load(fileName: ".env");
-  await NotificationService.init();
-  runApp(const MyApp());
-
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    _startBackgroundServices();
-  });
+  registerFontLicense();
+  runApp(const Bootstrap());
 }
 
-Future<void> _startBackgroundServices() async {
-  try {
-    await Workmanager().initialize(callbackDispatcher, isInDebugMode: false);
-    await PriceAlertService.scheduleBackgroundChecks();
-  } catch (e) {
-    debugPrint('Workmanager non inizializzato: $e');
-  }
-
-  final autoCheckEnabled = await PriceAlertService.getAutoCheckEnabled();
-  if (!autoCheckEnabled) return;
-
-  try {
-    await PriceAlertService.checkForLowerPrices();
-  } catch (e) {
-    debugPrint('Controllo prezzi iniziale non riuscito: $e');
-  }
-}
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+/// Apre il database e importa i dati della v1 prima di mostrare l'app.
+class Bootstrap extends StatefulWidget {
+  const Bootstrap({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final RouteObserver<ModalRoute<void>> routeObserver =
-        RouteObserver<ModalRoute<void>>();
+  State<Bootstrap> createState() => _BootstrapState();
+}
 
-    return ChangeNotifierProvider<LocalStorage>( // ← aggiunto
-      create: (_) => LocalStorage(),
-      child: MaterialApp(
-        title: 'CardWatch',
+class _BootstrapState extends State<Bootstrap> {
+  final _scryfall = ScryfallClient();
+  late Future<Library> _library = _open();
+
+  Future<Library> _open() async {
+    final db = await AppDatabase.open();
+    try {
+      await LegacyImporter(db, await SharedPreferences.getInstance()).run();
+      final library = Library(db);
+      await library.refresh();
+      unawaited(_afterStart(library));
+      return library;
+    } catch (_) {
+      await db.close();
+      rethrow;
+    }
+  }
+
+  /// Lavori non essenziali: se falliscono, l'app resta utilizzabile.
+  Future<void> _afterStart(Library library) async {
+    try {
+      // La v1 aveva registrato un controllo periodico che ora non esiste piu'.
+      await Workmanager().cancelAll();
+    } catch (error) {
+      debugPrint('Annullamento dei controlli v1 non riuscito: $error');
+    }
+    try {
+      await matchLegacyPrintings(library, _scryfall);
+    } catch (error) {
+      debugPrint('Abbinamento a Scryfall rimandato: $error');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Library>(
+    future: _library,
+    builder: (context, snapshot) {
+      final library = snapshot.data;
+      if (library != null) {
+        return CardWatchApp(library: library, scryfall: _scryfall);
+      }
+      return MaterialApp(
         debugShowCheckedModeBanner: false,
-        navigatorObservers: [routeObserver],
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: Colors.blue,
-            brightness: Brightness.dark,
-          ),
-          appBarTheme: const AppBarTheme(
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            centerTitle: true,
+        theme: buildTheme(),
+        home: Scaffold(
+          body: Center(
+            child: snapshot.hasError
+                ? Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Non riesco ad aprire la raccolta. '
+                          'I tuoi dati non sono stati cancellati.',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 8),
+                        Text('${snapshot.error}', style: AppText.small),
+                        const SizedBox(height: 24),
+                        FilledButton(
+                          onPressed: () => setState(() => _library = _open()),
+                          child: const Text('Riprova'),
+                        ),
+                      ],
+                    ),
+                  )
+                : const CircularProgressIndicator(),
           ),
         ),
-        home: const MainLayout(),
-      ),
-    );
-  }
+      );
+    },
+  );
 }

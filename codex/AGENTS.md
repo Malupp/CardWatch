@@ -1,49 +1,17 @@
 # CardWatch — Codex Agent Guide
 
 ## What is this project
-CardWatch is a Flutter app for Magic: The Gathering collectors and players.
-It has 5 sections:
+CardWatch is a virtual binder for trading cards, plus price tracking. The v2 rewrite lives on the `v2` branch.
+See `progress.md` for phases and decisions, `architecture.md` for structure and rules, and the README for setup.
 
-- **Home** — search cards on CardTrader marketplace
-- **Collection** — cards you own; track their current market value in case you want to sell
-- **Watchlist** — cards you want to buy; set price thresholds and get notified when prices drop
-- **Draft** — bulk search cards across expansions (needs improvements, see `skills/features.md`)
-- **Profile** — API status, background check settings, tracked portfolio value
+`features.md`, `api_integration.md`, `Backend.md` and `distribution.md` describe v1 and are kept only as reference.
 
-## Current state
-- Price monitoring and threshold alerts work; background notifications need fixing on some devices
-- No groups yet in Collection or Watchlist
-- No deck builder yet
-- No backend — everything is local via `shared_preferences`
-
-## Tech stack
-- **Flutter** (Dart), Material 3
-- **State management**: `provider` + `ChangeNotifier`
-- **Local storage**: `shared_preferences` via `LocalStorage` singleton (extends ChangeNotifier)
-- **v2 storage**: `sqflite` in `lib/data` (tests use `sqflite_common_ffi`); see the v2 section in `progress.md`
-- **Notifications**: `flutter_local_notifications` + `workmanager` for background tasks
-- **APIs**: CardTrader REST API (personal token via `.env`), Scryfall REST API (no auth)
-
-## Folder structure
-```
-lib/
-  models/         # CardMarketplace, CarouselItem, and future: CardGroup, Deck, PriceSnapshot
-  pages/          # One file per screen
-  services/       # LocalStorage, MarketplaceService, ScryfallApi, PriceAlertService, NotificationService
-  widgets/        # SavedCardsList, AppDrawer, CarouselWidget, CardDetailDialog
-codex/
-  AGENTS.md       # This file
-  progress.md     # Work tracker: update this whenever Codex changes code or plans work
-  *.md            # Topic-specific guides
-```
-
-## Hard rules for Codex
-1. All global state changes go through `LocalStorage` methods followed by `notifyListeners()` — never mutate lists directly from outside
-2. `context.watch<T>()` only inside `build()` — use `context.read<T>()` inside callbacks and methods
-3. Always add `if (!mounted) return;` after every `await` in a widget
-4. Never commit `.env` — the CardTrader token must stay out of version control
-5. Do not introduce new dependencies without adding them to `pubspec.yaml` and documenting them here
-6. Keep `codex/progress.md` updated whenever work starts, finishes, or a planned task changes status
+## Hard rules
+1. Follow the rules in `architecture.md`
+2. Never put tokens or secrets in the app or in the repository
+3. Do not introduce a dependency without adding it to `pubspec.yaml` and explaining why in the commit
+4. Keep `progress.md` updated when work starts, finishes, or changes status
+5. CI must pass: analysis without warnings, tests, Android build
 
 ## Skills index
 | File | Topic |

@@ -83,6 +83,16 @@ ORDER BY t.created_at, t.rowid''');
     ];
   }
 
+  /// Ultimo prezzo noto di ogni carta monitorata.
+  Future<Map<String, int>> latestPrices() async {
+    final rows = await _db.rawQuery('''
+SELECT tracked_id, cents FROM price_points p
+WHERE day = (SELECT MAX(day) FROM price_points WHERE tracked_id = p.tracked_id)''');
+    return {
+      for (final row in rows) row['tracked_id']! as String: row['cents']! as int,
+    };
+  }
+
   // --- Scritture condivise con l'import dei vecchi dati ---
 
   static Future<String> insertTracked(

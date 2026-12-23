@@ -1,0 +1,176 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../app/theme.dart';
+import '../data/library.dart';
+import '../domain/binder.dart';
+import 'binder_form_page.dart';
+import 'binder_page.dart';
+import 'review_page.dart';
+import 'settings_page.dart';
+import 'unplaced_page.dart';
+import 'widgets/binder_cover.dart';
+import 'widgets/common.dart';
+
+String countLabel(int count, String one, String many) =>
+    '$count ${count == 1 ? one : many}';
+
+/// Home: tutti i raccoglitori.
+class BindersPage extends StatelessWidget {
+  const BindersPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final library = context.watch<Library>();
+    final unplaced = library.unplaced().length;
+    final review = library.toReview.length;
+
+    void open(Widget page) => Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => page),
+    );
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Raccoglitori', style: AppText.display),
+                  Text(
+                    '${countLabel(library.totalCopies, 'carta', 'carte')} '
+                    'in tutto',
+                    style: AppText.small.copyWith(fontSize: 15),
+                  ),
+                ],
+              ),
+            ),
+            RoundButton(
+              icon: Icons.tune,
+              tooltip: 'Impostazioni',
+              onPressed: () => open(const SettingsPage()),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        if (unplaced > 0) ...[
+          NoticeBar(
+            icon: Icons.style_outlined,
+            text: '${countLabel(unplaced, 'carta', 'carte')} da sistemare',
+            onTap: () => open(const UnplacedPage()),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (review > 0) ...[
+          NoticeBar(
+            icon: Icons.help_outline,
+            text:
+                '${countLabel(review, 'stampa importata', 'stampe importate')} '
+                'da confermare',
+            onTap: () => open(const ReviewPage()),
+          ),
+          const SizedBox(height: 12),
+        ],
+        const SizedBox(height: 6),
+        GridView(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 220,
+            mainAxisSpacing: 18,
+            crossAxisSpacing: 16,
+            mainAxisExtent: 250,
+          ),
+          children: [
+            for (final binder in library.binders)
+              _BinderTile(
+                binder: binder,
+                copies: library.copiesIn(binder.id),
+                onTap: () => open(BinderPage(binderId: binder.id)),
+              ),
+            _NewBinderTile(onTap: () => open(const BinderFormPage())),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _BinderTile extends StatelessWidget {
+  const _BinderTile({
+    required this.binder,
+    required this.copies,
+    required this.onTap,
+  });
+
+  final Binder binder;
+  final int copies;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: SizedBox(
+            width: double.infinity,
+            child: BinderCoverView(cover: binder.cover, name: binder.name),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          binder.name,
+          style: AppText.strong,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        Text(
+          'Magic, ${countLabel(copies, 'carta', 'carte')}',
+          style: AppText.small,
+        ),
+      ],
+    ),
+  );
+}
+
+class _NewBinderTile extends StatelessWidget {
+  const _NewBinderTile({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 48),
+    child: OutlinedButton(
+      onPressed: onTap,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.text,
+        side: const BorderSide(color: AppColors.outline, width: 2),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.horizontal(
+            left: Radius.circular(5),
+            right: Radius.circular(14),
+          ),
+        ),
+      ),
+      child: const Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.add, color: AppColors.accent, size: 30),
+          SizedBox(height: 8),
+          Text(
+            'Nuovo raccoglitore',
+            textAlign: TextAlign.center,
+            style: AppText.strong,
+          ),
+        ],
+      ),
+    ),
+  );
+}

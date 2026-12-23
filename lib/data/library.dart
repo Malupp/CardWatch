@@ -1,0 +1,160 @@
+import 'package:flutter/foundation.dart';
+import 'package:sqflite/sqflite.dart';
+
+import '../domain/binder.dart';
+import '../domain/owned_card.dart';
+import '../domain/printing.dart';
+import '../domain/tracked_card.dart';
+import 'backup_service.dart';
+import 'collection_repository.dart';
+import 'tracking_repository.dart';
+
+/// Stato osservabile della raccolta, sempre riletto dal database.
+class Library extends ChangeNotifier {
+  Library(Database db)
+    : _collection = CollectionRepository(db),
+      _tracking = TrackingRepository(db),
+      _backup = BackupService(db);
+
+  final CollectionRepository _collection;
+  final TrackingRepository _tracking;
+  final BackupService _backup;
+
+  List<Binder> binders = const [];
+  List<OwnedCard> cards = const [];
+  List<Printing> toReview = const [];
+  List<TrackedCard> tracked = const [];
+  Map<String, int> latestPrices = const {};
+
+  Future<void> refresh() async {
+    binders = await _collection.binders();
+    cards = await _collection.allCards();
+    toReview = await _collection.printingsToReview();
+    tracked = await _tracking.trackedCards();
+    latestPrices = await _tracking.latestPrices();
+    notifyListeners();
+  }
+
+  // --- Letture ---
+
+  Binder? binder(String id) => binders.where((b) => b.id == id).firstOrNull;
+
+  OwnedCard? card(String id) => cards.where((c) => c.id == id).firstOrNull;
+
+  Map<int, OwnedCard> slotsOf(String binderId) => {
+    for (final card in cards)
+      if (card.binderId == binderId) card.slot!: card,
+  };
+
+  List<OwnedCard> unplaced({String? gameId}) => [
+    for (final card in cards)
+      if (!card.isPlaced && (gameId == null || card.printing.gameId == gameId))
+        card,
+  ];
+
+  int copiesIn(String binderId) =>
+      _copies(cards.where((c) => c.binderId == binderId));
+
+  int copiesOf(String printingId) =>
+      _copies(cards.where((c) => c.printing.id == printingId));
+
+  int get totalCopies => _copies(cards);
+
+  static int _copies(Iterable<OwnedCard> cards) =>
+      cards.fold(0, (sum, card) => sum + card.quantity);
+
+  /// Prima tasca libera del raccoglitore.
+  int firstFreeSlot(String binderId) {
+    final slots = slotsOf(binderId);
+    var slot = 0;
+    while (slots.containsKey(slot)) {
+      slot++;
+    }
+    return slot;
+  }
+
+  // --- Modifiche ---
+
+  Future<String> createBinder({
+    required String gameId,
+    required String name,
+    required BinderFormat format,
+    required BinderCover cover,
+  }) => _change(
+    () => _collection.createBinder(
+      gameId: gameId,
+      name: name,
+      format: format,
+      cover: cover,
+    ),
+  );
+
+  Future<void> updateBinder(
+    String id, {
+    required String name,
+    required BinderFormat format,
+    required BinderCover cover,
+  }) => _change(
+    () => _collection.updateBinder(id, name: name, format: format, cover: cover),
+  );
+
+  Future<void> deleteBinder(String id) =>
+      _change(() => _collection.deleteBinder(id));
+
+  /// Aggiunge la carta e, se non ha gia' un posto, la mette nel raccoglitore.
+  ///
+  /// Senza [slot], o se nel frattempo e' stata occupata, usa la prima libera.
+  Future<OwnedCard> addCard({
+    required Printing printing,
+    required int quantity,
+    required bool isFoil,
+    String? language,
+    String? condition,
+    String? binderId,
+    int? slot,
+  }) async {
+    final id = await _change(
+      () => _collection.addCard(
+        printing: printing,
+        quantity: quantity,
+        isFoil: isFoil,
+        language: language,
+        condition: condition,
+      ),
+    );
+    if (binderId != null && !card(id)!.isPlaced) {
+      final free = slot != null && !slotsOf(binderId).containsKey(slot);
+      await place(id, binderId, free ? slot : firstFreeSlot(binderId));
+    }
+    return card(id)!;
+  }
+
+  Future<void> setQuantity(String cardId, int quantity) =>
+      _change(() => _collection.setQuantity(cardId, quantity));
+
+  Future<void> place(String cardId, String binderId, int slot) =>
+      _change(() => _collection.place(cardId, binderId: binderId, slot: slot));
+
+  Future<void> unplace(String cardId) =>
+      _change(() => _collection.unplace(cardId));
+
+  Future<void> replacePrinting(String oldId, Printing replacement) =>
+      _change(() => _collection.replacePrinting(oldId, replacement));
+
+  Future<void> setTarget(String trackedId, int? cents) =>
+      _change(() => _tracking.setTarget(trackedId, cents));
+
+  Future<void> untrack(String trackedId) =>
+      _change(() => _tracking.untrack(trackedId));
+
+  Future<String> exportBackup() => _backup.export();
+
+  Future<void> restoreBackup(String text) =>
+      _change(() => _backup.restore(text));
+
+  Future<T> _change<T>(Future<T> Function() action) async {
+    final result = await action();
+    await refresh();
+    return result;
+  }
+}

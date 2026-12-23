@@ -1,0 +1,147 @@
+import 'package:card_watch/domain/binder.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'app_harness.dart';
+
+void main() {
+  testWidgets('crea un raccoglitore 4x3 e lo apre', (tester) async {
+    final app = await AppHarness.create(tester);
+    await app.start();
+
+    await app.tap(find.text('Nuovo raccoglitore'));
+    await tester.enterText(find.byType(EditableText), 'Commander');
+    await app.tap(find.bySemanticsLabel('4 per 3'));
+    await app.tap(find.text('Crea raccoglitore'));
+
+    expect(app.library.binders.single.format, BinderFormat.grid4x3);
+    expect(find.text('Commander'), findsOneWidget);
+    expect(app.pocket(11), findsOneWidget);
+    expect(app.pocket(12), findsNothing);
+    await app.close();
+  });
+
+  testWidgets('sposta toccando la carta e poi la tasca', (tester) async {
+    final app = await AppHarness.create(tester);
+    final binder = await app.binder('Rare');
+    await app.card('Drago', binderId: binder, slot: 0);
+    await app.card('Lupo', binderId: binder, slot: 4);
+    await app.start();
+    await app.tap(find.text('Rare'));
+
+    await app.tap(app.pocket(0));
+    await app.tap(app.pocket(4));
+    expect(app.slots(binder), {0: 'Lupo', 4: 'Drago'});
+
+    await app.tap(app.pocket(4));
+    await app.tap(find.text('Togli'));
+    expect(app.slots(binder), {0: 'Lupo'});
+    expect(find.text('Da sistemare (1)'), findsOneWidget);
+    await app.close();
+  });
+
+  testWidgets('sposta trascinando', (tester) async {
+    final app = await AppHarness.create(tester);
+    final binder = await app.binder('Rare');
+    await app.card('Drago', binderId: binder, slot: 0);
+    await app.start();
+    await app.tap(find.text('Rare'));
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(app.pocket(0)),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await gesture.moveTo(tester.getCenter(app.pocket(8)));
+    await tester.pump();
+    await gesture.up();
+    await app.settle();
+
+    expect(app.slots(binder), {8: 'Drago'});
+    await app.close();
+  });
+
+  testWidgets('trascinando sulla freccia si cambia pagina', (tester) async {
+    final app = await AppHarness.create(tester);
+    final binder = await app.binder('Rare');
+    await app.card('Drago', binderId: binder, slot: 0);
+    await app.start();
+    await app.tap(find.text('Rare'));
+    expect(find.text('Pagina 1 di 2'), findsOneWidget);
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(app.pocket(0)),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await gesture.moveTo(
+      tester.getCenter(find.byTooltip('Pagina successiva')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 750));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Pagina 2 di 2'), findsOneWidget);
+    await gesture.moveTo(tester.getCenter(app.pocket(9)));
+    await tester.pump();
+    await gesture.up();
+    await app.settle();
+
+    expect(app.slots(binder), {9: 'Drago'});
+    await app.close();
+  });
+
+  testWidgets('una tasca vuota apre la ricerca e riceve la carta', (
+    tester,
+  ) async {
+    final app = await AppHarness.create(tester);
+    final binder = await app.binder('Rare');
+    await app.start();
+    await app.tap(find.text('Rare'));
+
+    await app.tap(app.pocket(5));
+    await tester.enterText(find.byType(EditableText), 'bolt');
+    await tester.pump(const Duration(milliseconds: 500));
+    await app.settle();
+    await app.tap(find.text('Lightning Bolt'));
+    await app.tap(find.byTooltip('Aggiungi una copia'));
+    await app.tap(find.text('Aggiungi alla raccolta'));
+
+    expect(app.slots(binder), {5: 'Lightning Bolt'});
+    expect(app.library.totalCopies, 2);
+    expect(app.pocket(5), findsOneWidget);
+    await app.close();
+  });
+
+  testWidgets('cambiare formato non perde carte', (tester) async {
+    final app = await AppHarness.create(tester);
+    final binder = await app.binder('Rare');
+    await app.card('Drago', binderId: binder, slot: 10);
+    await app.start();
+    await app.tap(find.text('Rare'));
+    await app.tap(find.byTooltip('Pagina successiva'));
+    expect(app.pocket(10), findsOneWidget);
+
+    await app.tap(find.byTooltip('Modifica raccoglitore'));
+    await app.tap(find.bySemanticsLabel('4 per 4'));
+    await app.tap(find.text('Salva'));
+
+    expect(app.slots(binder), {10: 'Drago'});
+    expect(find.text('Pagina 1 di 2'), findsOneWidget);
+    expect(app.pocket(10), findsOneWidget);
+    await app.close();
+  });
+
+  testWidgets('eliminare il raccoglitore conserva le carte', (tester) async {
+    final app = await AppHarness.create(tester);
+    final binder = await app.binder('Rare');
+    await app.card('Drago', binderId: binder);
+    await app.start();
+    await app.tap(find.text('Rare'));
+    await app.tap(find.byTooltip('Modifica raccoglitore'));
+    await app.tap(find.text('Elimina raccoglitore'));
+    await app.tap(find.text('Elimina'));
+
+    expect(app.library.binders, isEmpty);
+    expect(find.text('1 carta da sistemare'), findsOneWidget);
+    await app.close();
+  });
+}

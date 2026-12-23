@@ -135,7 +135,12 @@ void main() {
     final id = await repository.addCard(printing: printing('a'));
     await repository.place(id, binderId: binder, slot: 10);
 
-    await repository.changeFormat(binder, BinderFormat.grid4x4);
+    await repository.updateBinder(
+      binder,
+      name: 'Rare',
+      format: BinderFormat.grid4x4,
+      cover: BinderCover.white,
+    );
 
     expect((await repository.binders()).single.format, BinderFormat.grid4x4);
     expect(await slots(), {10: id});
@@ -164,5 +169,19 @@ void main() {
     );
     final cards = await repository.unplacedCards(gameId: GameIds.pokemon);
     expect(cards.single.id, id);
+  });
+
+  test('sostituire una stampa conserva carta e tasca', () async {
+    final id = await repository.addCard(printing: printing('legacy:x'));
+    await repository.place(id, binderId: binder, slot: 2);
+    expect((await repository.printingsToReview()).single.id, 'legacy:x');
+
+    await repository.replacePrinting('legacy:x', printing('scryfall:abc/1'));
+
+    final card = (await repository.cardsIn(binder)).single;
+    expect((card.id, card.slot), (id, 2));
+    expect(card.printing.id, 'scryfall:abc/1');
+    expect(await repository.printingsToReview(), isEmpty);
+    expect(await db.query('printings'), hasLength(1));
   });
 }

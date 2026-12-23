@@ -34,11 +34,17 @@ FROM owned_cards o JOIN printings p ON p.id = o.printing_id''';
     cover: cover,
   );
 
-  /// Le carte conservano la tasca assoluta: cambia solo l'impaginazione.
-  Future<void> changeFormat(String binderId, BinderFormat format) async {
+  /// Cambiando formato le carte conservano la tasca assoluta: cambia solo
+  /// l'impaginazione.
+  Future<void> updateBinder(
+    String binderId, {
+    required String name,
+    required BinderFormat format,
+    required BinderCover cover,
+  }) async {
     final updated = await _db.update(
       'binders',
-      {'format': format.name},
+      {'name': name, 'format': format.name, 'cover': cover.name},
       where: 'id = ?',
       whereArgs: [binderId],
     );
@@ -72,6 +78,44 @@ FROM owned_cards o JOIN printings p ON p.id = o.printing_id''';
       [?gameId],
     );
     return rows.map(OwnedCard.fromRow).toList();
+  }
+
+  /// Tutte le carte possedute, in ordine di inserimento.
+  Future<List<OwnedCard>> allCards() async {
+    final rows = await _db.rawQuery(
+      '$_selectOwned ORDER BY o.created_at, o.rowid',
+    );
+    return rows.map(OwnedCard.fromRow).toList();
+  }
+
+  /// Stampe Magic della v1 non ancora abbinate a Scryfall.
+  Future<List<Printing>> printingsToReview() async {
+    final rows = await _db.query(
+      'printings',
+      where: "game_id = ? AND id NOT LIKE 'scryfall:%'",
+      whereArgs: [GameIds.magic],
+      orderBy: 'name, set_name',
+    );
+    return rows.map(Printing.fromRow).toList();
+  }
+
+  /// Sostituisce una stampa ovunque sia usata, nella raccolta e nel tracking.
+  Future<void> replacePrinting(String oldId, Printing replacement) {
+    if (oldId == replacement.id) {
+      throw ArgumentError.value(oldId, 'oldId', 'stampa identica');
+    }
+    return _db.transaction((txn) async {
+      await upsertPrinting(txn, replacement);
+      for (final table in ['owned_cards', 'tracked_cards']) {
+        await txn.update(
+          table,
+          {'printing_id': replacement.id},
+          where: 'printing_id = ?',
+          whereArgs: [oldId],
+        );
+      }
+      await txn.delete('printings', where: 'id = ?', whereArgs: [oldId]);
+    });
   }
 
   /// Aggiunge copie alla raccolta e restituisce l'id della carta.

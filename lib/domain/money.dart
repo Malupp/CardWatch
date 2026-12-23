@@ -14,3 +14,7 @@ int? parseCents(String text) {
 
   return int.parse(whole.isEmpty ? '0' : whole) * 100 + int.parse(decimals);
 }
+
+/// `420` diventa `€ 4,20`.
+String formatCents(int cents) =>
+    '€ ${cents ~/ 100},${(cents % 100).toString().padLeft(2, '0')}';

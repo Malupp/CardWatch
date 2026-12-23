@@ -1,77 +1,23 @@
-# Skill: Architecture
+# Architecture (v2)
 
-## App structure
+- `lib/domain`: plain Dart models. No Flutter, no I/O.
+- `lib/data`: `AppDatabase` (schema), repositories (SQL), `Library` (observable state), `ScryfallClient`, `BackupService`.
+- `lib/legacy`: v1 models and import. Only reads `shared_preferences`.
+- `lib/ui`: pages and widgets. They read `Library` with `context.watch` and change data only through its methods.
 
-CardWatch is a Flutter app organized around Material pages, provider state,
-and small services.
+## Rules
 
-Current main folders:
-- `lib/pages/` contains screen-level widgets such as Home, Collection, Watchlist, Draft, Profile.
-- `lib/widgets/` contains shared UI such as `SavedCardsList`, navigation, card tiles, detail dialogs.
-- `lib/services/` contains API, persistence, notifications, and price alert logic.
-- `lib/models/` contains app data objects such as marketplace cards, Scryfall details, groups.
+- `Library` reloads from the database after every change. Do not keep copies of its lists in widgets.
+- Wrap user actions in `guard(...)`, so a failure is always shown.
+- After an `await` in a widget check `mounted` before using `context`.
+- HTTP calls live in `lib/data`, never in widgets.
+- Schema changes need a new `schemaVersion` and an `onUpgrade` step. Backups carry their own version.
+- Printing ids are `scryfall:<set>/<collector number>`, so they are the same in every language.
+- Conditions are stored with their full English name (`Near Mint`), languages as two-letter codes.
+- Import widgets from `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`.
 
-## State management
+## Tests
 
-Global user state lives in `LocalStorage`, a singleton `ChangeNotifier`.
-Use `Provider` to expose it to widgets.
-
-Rules:
-- Read reactive state with `context.watch<LocalStorage>()` inside `build()`.
-- Use `context.read<LocalStorage>()` inside callbacks, handlers, and async methods.
-- Do not mutate returned lists directly; getters return unmodifiable copies.
-- Add or change global state through `LocalStorage` methods, then call `notifyListeners()`.
-
-## Persistence
-
-Current persistence uses `shared_preferences`.
-
-Stored areas:
-- `collection`
-- `watchlist`
-- `collection_groups`
-- `watchlist_groups`
-- price alert settings in `PriceAlertService`
-
-Planned persistence:
-- `price_snapshots`: local JSON map in `shared_preferences` first.
-- Move to SQLite or backend only when history becomes large or needs sync.
-
-## Saved card flow
-
-`SavedCardsList` renders both collection and watchlist cards.
-`WatchlistPage` passes:
-- `cards: () => storage.watchlist`
-- `onRemove: storage.removeFromWatchlist`
-- `onSetPriceThreshold: storage.setWatchlistPriceThreshold`
-
-Collection should follow the same pattern where possible, with page-specific
-callbacks passed into shared widgets instead of branching inside storage.
-
-## API service boundaries
-
-`MarketplaceService` owns CardTrader HTTP calls.
-`ScryfallApi` owns Scryfall HTTP calls.
-`UnifiedCardService` combines saved-card data, Scryfall details, and marketplace offers.
-`PriceAlertService` owns refresh/check logic and background alert scheduling.
-
-Do not call HTTP directly from UI unless the existing page already does so and the
-change is very small. Prefer adding a service method.
-
-## Async widget rules
-
-After every `await` in a stateful widget method, check:
-```dart
-if (!mounted) return;
-```
-
-This is especially important in pages that open dialogs, bottom sheets, snackbars,
-or navigate after async API calls.
-
-## Adding a new feature
-
-1. Put durable user data in `LocalStorage` first.
-2. Add/extend a model only if the data has structure beyond a simple UI flag.
-3. Keep API parsing in services or model factories.
-4. Update shared UI widgets only when the behavior applies to both collection and watchlist.
-5. Update `codex/progress.md` with the new status before finishing.
+- Database tests use an in-memory SQLite database (`test/data/test_database.dart`).
+- Widget tests run the whole app through `test/ui/app_harness.dart`, with a fake Scryfall.
+- `test/ui/screenshots_test.dart` saves the main screens in `build/screenshots`.
