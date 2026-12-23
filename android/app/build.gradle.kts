@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.cardwatch.app"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications richiede almeno la 37.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

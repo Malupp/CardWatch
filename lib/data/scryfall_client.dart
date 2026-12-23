@@ -174,9 +174,11 @@ class ScryfallClient {
   Future<List<SearchResult>> printingsInSet(String code) async {
     var page = await searchExact('set:$code', order: 'set');
     final results = [...page.results];
-    while (page.next case final next?) {
+    var next = page.next;
+    while (next != null) {
       page = await loadMore(next);
       results.addAll(page.results);
+      next = page.next;
     }
     return results;
   }
