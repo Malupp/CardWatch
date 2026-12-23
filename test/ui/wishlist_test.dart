@@ -47,13 +47,14 @@ void main() {
     await app.tap(find.text('La cerco'));
     expect(find.text('Da comprare (nuova)'), findsOneWidget);
 
-    final price = find.widgetWithText(EditableText, '');
-    await tester.enterText(price.last, 'abc');
+    final price = find.byType(EditableText);
+    await tester.ensureVisible(price);
+    await tester.enterText(price, 'abc');
     await app.tap(find.text('Aggiungi alla wishlist'));
     expect(find.text('Scrivi un prezzo, ad esempio 5,00'), findsOneWidget);
     expect(app.library.wishlists, isEmpty);
 
-    await tester.enterText(find.widgetWithText(EditableText, 'abc'), '3,50');
+    await tester.enterText(price, '3,50');
     await app.tap(find.text('Aggiungi alla wishlist'));
 
     expect(app.library.wishlists.single.name, 'Da comprare');
