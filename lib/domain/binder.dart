@@ -16,7 +16,23 @@ enum BinderFormat {
   int pageOf(int slot) => slot ~/ slotsPerPage;
 }
 
-enum BinderCover { black, yellow, white }
+enum BinderCover {
+  black('Nera'),
+  yellow('Gialla'),
+  white('Bianca'),
+  red('Rossa'),
+  orange('Arancione'),
+  green('Verde'),
+  teal('Ottanio'),
+  blue('Blu'),
+  purple('Viola'),
+  pink('Rosa'),
+  brown('Marrone');
+
+  const BinderCover(this.label);
+
+  final String label;
+}
 
 /// Un raccoglitore contiene carte di un solo gioco.
 class Binder {

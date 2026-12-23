@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -10,8 +11,10 @@ import '../domain/binder.dart';
 import '../domain/card_attributes.dart';
 import '../domain/card_reading.dart';
 import '../domain/printing.dart';
+import '../domain/thumbnail.dart';
 import 'binders_page.dart';
 import 'search_page.dart';
+import 'widgets/card_image.dart';
 import 'widgets/card_tile.dart';
 import 'widgets/common.dart';
 
@@ -51,16 +54,19 @@ class _ScanPageState extends State<ScanPage> {
     setState(() => _busy = true);
     String? problem;
     List<IdentifiedCard>? cards;
+    CardPhoto? photo;
     try {
-      final lines = await camera.capture(fromGallery: fromGallery);
-      if (lines != null) {
+      photo = await camera.capture(fromGallery: fromGallery);
+      if (photo != null) {
         cards = await identifyCards(
           readCards(
-            lines,
+            photo.lines,
             columns: _format?.columns ?? 1,
             rows: _format?.rows ?? 1,
           ),
-          scryfall,
+          photo: photo,
+          scryfall: scryfall,
+          thumbnailOf: _thumbnailOf,
         );
         if (cards.isEmpty) {
           cards = null;
@@ -73,6 +79,8 @@ class _ScanPageState extends State<ScanPage> {
     } catch (error) {
       debugPrint('Foto non letta: $error');
       problem = 'Non riesco a usare la foto. Controlla i permessi e riprova.';
+    } finally {
+      await photo?.close();
     }
     if (!mounted) return;
     setState(() {
@@ -83,6 +91,32 @@ class _ScanPageState extends State<ScanPage> {
       }
     });
     if (problem != null) showMessage(context, problem);
+  }
+
+  static Future<Thumbnail?> _thumbnailOf(Printing printing) async {
+    final url = printing.smallImageUrl;
+    final bytes = url == null ? null : await loadCardImage(url);
+    if (bytes == null) return null;
+    try {
+      return await decodeThumbnail(bytes);
+    } catch (error) {
+      debugPrint('Immagine non confrontabile: $error');
+      return null;
+    }
+  }
+
+  /// Per segnalare una carta letta male.
+  Future<void> _copyText() async {
+    await Clipboard.setData(
+      ClipboardData(
+        text: [
+          for (final card in _cards!)
+            'Tasca ${card.position + 1} (${card.matchedBy.name}): '
+                '${card.printing?.id}\n${card.lines.join('\n')}',
+        ].join('\n\n'),
+      ),
+    );
+    if (mounted) showMessage(context, 'Testo copiato');
   }
 
   void _choose(int index) {
@@ -180,8 +214,8 @@ class _ScanPageState extends State<ScanPage> {
       const SizedBox(height: 8),
       const Text(
         'La foto viene letta sul telefono e non viene inviata. Le carte '
-        'precedenti al 2014 si riconoscono solo dal nome: controlla la '
-        'versione.',
+        'precedenti al 2014 non hanno il codice del set: la versione viene '
+        'scelta confrontando le immagini.',
         style: AppText.small,
       ),
       const SizedBox(height: 24),
@@ -236,6 +270,14 @@ class _ScanPageState extends State<ScanPage> {
                     onSelected: (value) => setState(() => _binderId = value),
                   ),
                 ),
+                const SizedBox(height: 16),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: _copyText,
+                    child: const Text('Copia il testo letto'),
+                  ),
+                ),
               ],
             ),
           ),
@@ -278,10 +320,12 @@ class _ScanPageState extends State<ScanPage> {
     return CardTile(
       printing: printing,
       smallImage: true,
-      detail: card.isExact
-          ? cardLanguages[card.language]
-          : 'Controlla la versione',
-      highlightDetail: !card.isExact,
+      detail: switch (card.matchedBy) {
+        MatchedBy.code => cardLanguages[card.language],
+        MatchedBy.image => "Versione scelta dall'immagine",
+        MatchedBy.name => 'Controlla la versione',
+      },
+      highlightDetail: card.matchedBy == MatchedBy.name,
       trailing: Checkbox(
         value: !_excluded.contains(index),
         onChanged: (included) => setState(

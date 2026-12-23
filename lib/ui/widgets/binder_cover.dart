@@ -20,6 +20,46 @@ import '../../domain/binder.dart';
         spine: const Color(0xFFB9B9B9),
         ink: AppColors.ground,
       ),
+      BinderCover.red => (
+        cover: const Color(0xFF9E2B2B),
+        spine: const Color(0xFF6E1C1C),
+        ink: AppColors.text,
+      ),
+      BinderCover.orange => (
+        cover: const Color(0xFFB8561B),
+        spine: const Color(0xFF853B10),
+        ink: AppColors.text,
+      ),
+      BinderCover.green => (
+        cover: const Color(0xFF2F6B3F),
+        spine: const Color(0xFF1F4A2B),
+        ink: AppColors.text,
+      ),
+      BinderCover.teal => (
+        cover: const Color(0xFF1F6A70),
+        spine: const Color(0xFF14494D),
+        ink: AppColors.text,
+      ),
+      BinderCover.blue => (
+        cover: const Color(0xFF2A4F8F),
+        spine: const Color(0xFF1B3563),
+        ink: AppColors.text,
+      ),
+      BinderCover.purple => (
+        cover: const Color(0xFF5E3A87),
+        spine: const Color(0xFF41275F),
+        ink: AppColors.text,
+      ),
+      BinderCover.pink => (
+        cover: const Color(0xFFA84472),
+        spine: const Color(0xFF772E50),
+        ink: AppColors.text,
+      ),
+      BinderCover.brown => (
+        cover: const Color(0xFF6B4A32),
+        spine: const Color(0xFF4A3221),
+        ink: AppColors.text,
+      ),
     };
 
 /// Disegno della copertina, con dorso a sinistra e iniziale del nome.

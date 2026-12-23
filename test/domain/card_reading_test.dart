@@ -27,9 +27,9 @@ void main() {
       (['OO45/O281 C', 'DSK-DE'], 'dsk', '45', 'de'),
     ]) {
       final reading = single(card(0, 0, 'Drago di brace 3 R', footer));
-      expect(reading.setCode, code);
-      expect(reading.number, number);
-      expect(reading.language, language);
+      expect(reading.code!.set, code);
+      expect(reading.code!.number, number);
+      expect(reading.code!.language, language);
       expect(reading.titles.first, 'Drago di brace');
     }
   });
@@ -38,8 +38,7 @@ void main() {
     final reading = single(
       card(0, 0, "Jace's Ingenuity", ['Illus. Mario Rossi']),
     );
-    expect(reading.setCode, isNull);
-    expect(reading.number, isNull);
+    expect(reading.code, isNull);
     expect(reading.titles.first, "Jace's Ingenuity");
   });
 
@@ -56,9 +55,29 @@ void main() {
     ]..shuffle();
     final readings = readCards(lines, columns: 3, rows: 3);
     expect([for (final r in readings) r.position], [0, 1, 2, 3, 5, 6, 7, 8]);
-    expect([for (final r in readings) r.number], [
+    // La distanza fra le tasche da' la misura delle carte.
+    final frame = readings.first.frame!;
+    expect(frame.width, closeTo(225, 25));
+    expect(frame.left, closeTo(26, 6));
+    expect([for (final r in readings) r.code!.number], [
       '101', '102', '103', '104', '106', '107', '108', '109',
     ]);
+  });
+
+  test('il testo parziale distingue le versioni di una carta', () {
+    int evidence(List<String> lines) => printEvidence(
+      lines,
+      set: 'sos',
+      number: '45',
+      artist: 'Mario Rossi',
+    );
+    expect(evidence(['0045/0281 R']), 3);
+    // Lettere che si confondono con le cifre.
+    expect(evidence(['5O5 EN Mario Rossi']), 4);
+    expect(evidence(['OO45', 'SOS']), 6);
+    expect(evidence(['Illus. Mario Rosi']), 1);
+    expect(evidence(['0046/0281 R', 'BLB EN']), 0);
+    expect(evidence(['© 0045 Wizards of the Coast SOS']), 0);
   });
 
   test('una foto senza testo utile non produce carte', () {

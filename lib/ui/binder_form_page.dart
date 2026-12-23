@@ -141,8 +141,9 @@ class _BinderFormPageState extends State<BinderFormPage> {
                   const SizedBox(height: 22),
                   LabeledField(
                     label: 'Copertina',
-                    child: Row(
-                      spacing: 14,
+                    child: Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
                       children: [
                         for (final cover in BinderCover.values)
                           _CoverOption(
@@ -250,11 +251,7 @@ class _CoverOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Option(
-    label: switch (cover) {
-      BinderCover.black => 'Nera',
-      BinderCover.yellow => 'Gialla',
-      BinderCover.white => 'Bianca',
-    },
+    label: cover.label,
     selected: selected,
     onTap: onTap,
     child: Padding(

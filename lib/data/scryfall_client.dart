@@ -24,6 +24,7 @@ class SearchResult {
     this.priceCents,
     this.hasPlaceholderImage = false,
     this.isFoilOnly = false,
+    this.artist,
   });
 
   factory SearchResult.fromJson(Map<String, dynamic> json) {
@@ -58,6 +59,7 @@ class SearchResult {
         _ => false,
       },
       priceCents: price == null ? null : parseCents(price),
+      artist: json['artist'] as String?,
     );
   }
 
@@ -74,6 +76,7 @@ class SearchResult {
 
   /// Stampa che esiste solo in versione foil.
   final bool isFoilOnly;
+  final String? artist;
 
   /// Completa una stampa tradotta con prezzo e immagine di quella principale.
   SearchResult completedWith(SearchResult main) => SearchResult(
@@ -85,6 +88,7 @@ class SearchResult {
     localizedName: localizedName,
     priceCents: priceCents ?? main.priceCents,
     isFoilOnly: isFoilOnly,
+    artist: artist,
   );
 }
 

@@ -18,7 +18,7 @@ Virtual binder for owned cards plus price tracking, for any TCG. Black and yello
 | 3a. Prices and value | Done | Cardmarket daily price guide, collection value and history, two-step search. Tried on a phone; history chart needs a second day of prices. |
 | 3b. Wishlists | In progress | Several wishlists with total and missing cost, whole sets, target price, background check and notifications (Android only). Tried on a phone except notifications. |
 | 3c. Sale simulation and PDF | In progress | Adjustable discounts, fees and bulk price; PDF of a binder, a wishlist, the collection or one card. Sale and wishlist PDF tried on a phone; PDF layout to be reviewed. |
-| 3d. Scan and playtest cards | In progress | Photo of one card or a whole page, on-device OCR (ML Kit): set code and number first, then name. Text-only playtest sheets. To be tried with real cards. |
+| 3d. Scan and playtest cards | In progress | Photo of one card or a whole page, on-device OCR (ML Kit): set code and number first (footer re-read enlarged), then name plus partial text and image comparison to pick the version. Text-only playtest sheets. To be tried with real cards. |
 | 4. Multi-TCG | Planned | Pokemon (TCGdex), then CardTrader catalog. |
 
 Rules for v2:

@@ -19,6 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../data/test_database.dart';
+import '../support/fake_photo.dart';
 import '../support/scryfall_fixtures.dart';
 
 /// Conta le richieste di permesso invece di aprire quella di Android.
@@ -37,7 +38,11 @@ class FakeCamera extends CardCamera {
   List<TextBox>? lines;
 
   @override
-  Future<List<TextBox>?> capture({required bool fromGallery}) async => lines;
+  Future<CardPhoto?> capture({required bool fromGallery}) async =>
+      switch (lines) {
+        null => null,
+        final lines => FakePhoto(lines: lines),
+      };
 }
 
 /// App completa con database in memoria e Scryfall simulato.

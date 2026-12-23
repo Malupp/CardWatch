@@ -3,10 +3,12 @@ import 'dart:convert';
 import 'package:card_watch/data/card_identifier.dart';
 import 'package:card_watch/data/scryfall_client.dart';
 import 'package:card_watch/domain/card_reading.dart';
+import 'package:card_watch/domain/thumbnail.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import '../support/fake_photo.dart';
 import '../support/scryfall_fixtures.dart';
 
 void main() {
@@ -20,12 +22,19 @@ void main() {
             scryfallCard('Forest', set: 'fdn', number: '2'),
           ]);
         case '/cards/named':
-          return request.url.queryParameters['fuzzy'] == 'Shock'
+          final name = request.url.queryParameters['fuzzy']!;
+          return const {'Shock', 'Variante'}.contains(name)
               ? http.Response(
-                  jsonEncode(scryfallCard('Shock', set: 'm21', number: '9')),
+                  jsonEncode(scryfallCard(name, set: 'm21', number: '9')),
                   200,
                 )
               : http.Response('{}', 404);
+      }
+      if (request.url.queryParameters['q']!.startsWith('!"Variante"')) {
+        return jsonResponse([
+          for (final number in ['11', '22', '33'])
+            scryfallCard('Variante', number: number),
+        ]);
       }
       return request.url.queryParameters['q']!.contains('Folgore')
           ? jsonResponse([
@@ -35,26 +44,35 @@ void main() {
     }),
   );
 
+  const frame = (left: 0.0, top: 0.0, width: 100.0, height: 140.0);
+
+  Future<List<IdentifiedCard>> identify(
+    List<CardReading> readings, {
+    FakePhoto? photo,
+    Map<String, Thumbnail> images = const {},
+  }) => identifyCards(
+    readings,
+    photo: photo ?? FakePhoto(),
+    scryfall: scryfall,
+    thumbnailOf: (printing) async => images[printing.collectorNumber],
+  );
+
   test('preferisce set e numero, poi il nome inglese e italiano', () async {
-    final cards = await identifyCards(const [
+    final cards = await identify(const [
       CardReading(
         position: 0,
         titles: ['Lightnlng Bolt'],
-        setCode: 'fdn',
-        number: '1',
-        language: 'en',
+        code: (set: 'fdn', number: '1', language: 'en'),
       ),
       // Numero letto male: il nome inglese smentisce la carta trovata.
       CardReading(
         position: 1,
         titles: ['Shock'],
-        setCode: 'fdn',
-        number: '2',
-        language: 'en',
+        code: (set: 'fdn', number: '2', language: 'en'),
       ),
       CardReading(position: 2, titles: ['Folgore']),
       CardReading(position: 3, titles: ['Illeggibile']),
-    ], scryfall);
+    ]);
 
     expect([for (final card in cards) card.printing?.name], [
       'Lightning Bolt',
@@ -62,14 +80,56 @@ void main() {
       'Bolt',
       null,
     ]);
-    expect([for (final card in cards) card.isExact], [
-      true,
-      false,
-      false,
-      false,
+    expect([for (final card in cards) card.matchedBy], [
+      MatchedBy.code,
+      MatchedBy.name,
+      MatchedBy.name,
+      MatchedBy.name,
     ]);
     expect(cards[2].language, 'it');
     expect(cards[3].text, 'Illeggibile');
+  });
+
+  test('rilegge il codice ingrandendo il fondo', () async {
+    final cards = await identify(
+      const [CardReading(position: 0, titles: ['Bolt'], frame: frame)],
+      photo: FakePhoto(
+        footer: [
+          (text: '0001/0281 C', left: 0, top: 0, right: 90, bottom: 10),
+          (text: 'FDN • IT', left: 0, top: 11, right: 90, bottom: 21),
+        ],
+      ),
+    );
+    expect(cards.single.printing!.id, 'scryfall:fdn/1');
+    expect(cards.single.language, 'it');
+    expect(cards.single.matchedBy, MatchedBy.code);
+  });
+
+  test('fra le versioni sceglie con il numero o con l immagine', () async {
+    final byNumber = await identify(const [
+      CardReading(position: 0, titles: ['Variante'], lines: ['0022/0281 R']),
+    ]);
+    expect(byNumber.single.printing!.collectorNumber, '22');
+    expect(byNumber.single.matchedBy, MatchedBy.code);
+
+    Future<IdentifiedCard> byImage(Map<String, Thumbnail> images) async =>
+        (await identify(
+          const [CardReading(position: 0, titles: ['Variante'], frame: frame)],
+          photo: FakePhoto(image: pattern(7, withMargin: true, brightness: 40)),
+          images: images,
+        )).single;
+
+    final clear = await byImage({
+      '11': pattern(3),
+      '22': pattern(5),
+      '33': pattern(7),
+    });
+    expect(clear.printing!.collectorNumber, '33');
+    expect(clear.matchedBy, MatchedBy.image);
+
+    // Stessa illustrazione: resta da controllare.
+    final same = await byImage({'11': pattern(7), '22': pattern(7)});
+    expect(same.matchedBy, MatchedBy.name);
   });
 
   test('legge il testo di gioco delle carte a due facce', () async {
