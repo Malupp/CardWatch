@@ -244,7 +244,7 @@ class _SearchViewState extends State<SearchView> {
     }
     final library = context.watch<Library>();
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, bottomSpace(context)),
+      padding: EdgeInsets.fromLTRB(20, 0, 20, bottomSpace(context)),
       itemCount: _results.length + 1,
       itemBuilder: (context, index) {
         if (index == _results.length) return _footer();
