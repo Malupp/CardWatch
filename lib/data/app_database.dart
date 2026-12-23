@@ -3,7 +3,7 @@ import 'package:sqflite/sqflite.dart';
 /// Apertura e schema del database locale.
 abstract final class AppDatabase {
   static const fileName = 'cardwatch.db';
-  static const schemaVersion = 1;
+  static const schemaVersion = 2;
 
   /// [factory] permette ai test di usare un database in memoria.
   static Future<Database> open({DatabaseFactory? factory, String? path}) {
@@ -14,13 +14,33 @@ abstract final class AppDatabase {
         singleInstance: path != inMemoryDatabasePath,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, _) async {
-          for (final statement in schemaV1) {
+          for (final statement in [...schemaV1, ...schemaV2]) {
             await db.execute(statement);
+          }
+        },
+        onUpgrade: (db, from, _) async {
+          if (from < 2) {
+            for (final statement in schemaV2) {
+              await db.execute(statement);
+            }
           }
         },
       ),
     );
   }
+
+  /// Prezzi Cardmarket.
+  static const schemaV2 = [
+    'ALTER TABLE printings ADD COLUMN cardmarket_id INTEGER',
+    '''
+CREATE TABLE market_history (
+  cardmarket_id INTEGER NOT NULL,
+  day TEXT NOT NULL,
+  cents INTEGER CHECK (cents >= 0),
+  foil_cents INTEGER CHECK (foil_cents >= 0),
+  PRIMARY KEY (cardmarket_id, day)
+)''',
+  ];
 
   static const schemaV1 = [
     '''

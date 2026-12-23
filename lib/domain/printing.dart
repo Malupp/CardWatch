@@ -15,6 +15,7 @@ class Printing {
     this.setCode,
     this.collectorNumber,
     this.imageUrl,
+    this.cardmarketId,
     this.needsReview = false,
   });
 
@@ -26,6 +27,7 @@ class Printing {
     setCode: row['set_code'] as String?,
     collectorNumber: row['collector_number'] as String?,
     imageUrl: row['image_url'] as String?,
+    cardmarketId: row['cardmarket_id'] as int?,
     needsReview: row['needs_review'] == 1,
   );
 
@@ -38,8 +40,23 @@ class Printing {
   final String? collectorNumber;
   final String? imageUrl;
 
+  /// Prodotto Cardmarket, lo stesso per tutte le lingue.
+  final int? cardmarketId;
+
   /// La stampa arriva dai vecchi dati e va confermata dall'utente.
   final bool needsReview;
+
+  Printing withCardmarketId(int? id) => Printing(
+    id: this.id,
+    gameId: gameId,
+    name: name,
+    setName: setName,
+    setCode: setCode,
+    collectorNumber: collectorNumber,
+    imageUrl: imageUrl,
+    cardmarketId: id,
+    needsReview: needsReview,
+  );
 
   Map<String, Object?> toRow() => {
     'id': id,
@@ -49,6 +66,7 @@ class Printing {
     'set_code': setCode,
     'collector_number': collectorNumber,
     'image_url': imageUrl,
+    'cardmarket_id': cardmarketId,
     'needs_review': needsReview ? 1 : 0,
   };
 }

@@ -8,6 +8,8 @@ import 'package:provider/provider.dart';
 
 import '../app/theme.dart';
 import '../data/library.dart';
+import '../data/market_prices.dart';
+import '../domain/money.dart';
 import 'widgets/common.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -57,12 +59,55 @@ class SettingsPage extends StatelessWidget {
     if (context.mounted) showMessage(context, message);
   }
 
+  Future<void> _updatePrices(BuildContext context) async {
+    final prices = context.read<MarketPrices>();
+    final library = context.read<Library>();
+    final updated = await prices.update();
+    if (updated) await library.recordMarketPrices(prices.guide!);
+    if (context.mounted) {
+      showMessage(
+        context,
+        updated ? 'Prezzi aggiornati' : prices.error ?? 'Download in corso',
+      );
+    }
+  }
+
+  static String _pricesStatus(MarketPrices prices) {
+    if (prices.updating) return 'Download in corso';
+    final guide = prices.guide;
+    if (guide == null) return prices.error ?? 'Non ancora scaricati';
+    final megabytes = (guide.sourceSize / 1e6).toStringAsFixed(1);
+    return 'Listino del ${formatDay(guide.day)}, '
+        '${guide.productCount} prodotti, '
+        '${megabytes.replaceAll('.', ',')} MB'
+        '${prices.error == null ? '' : '\n${prices.error}'}';
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Impostazioni')),
     body: ListView(
       padding: EdgeInsets.only(bottom: bottomSpace(context)),
       children: [
+        Consumer<MarketPrices>(
+          builder: (context, prices, _) => Column(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.euro),
+                title: const Text('Aggiorna i prezzi Cardmarket'),
+                subtitle: Text(_pricesStatus(prices)),
+                onTap: prices.updating ? null : () => _updatePrices(context),
+              ),
+              SwitchListTile(
+                secondary: const Icon(Icons.sync),
+                title: const Text('Aggiorna ogni giorno'),
+                subtitle: const Text("All'apertura dell'app, anche su rete mobile"),
+                value: prices.automatic,
+                onChanged: prices.setAutomatic,
+              ),
+            ],
+          ),
+        ),
         ListTile(
           leading: const Icon(Icons.save_alt),
           title: const Text('Salva un backup'),
@@ -86,9 +131,9 @@ class SettingsPage extends StatelessWidget {
         const Padding(
           padding: EdgeInsets.all(20),
           child: Text(
-            'Dati, prezzi e immagini Magic sono forniti da Scryfall. '
-            'CardWatch non è prodotta né approvata da Scryfall o da '
-            'Wizards of the Coast.',
+            'Dati e immagini Magic sono forniti da Scryfall, i prezzi dal '
+            'listino pubblico di Cardmarket. CardWatch non è prodotta né '
+            'approvata da Scryfall, Cardmarket o Wizards of the Coast.',
             style: AppText.small,
           ),
         ),

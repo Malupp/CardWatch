@@ -98,9 +98,7 @@ void main() {
     await app.tap(find.text('Rare'));
 
     await app.tap(app.pocket(5));
-    await tester.enterText(find.byType(EditableText), 'bolt');
-    await tester.pump(const Duration(milliseconds: 500));
-    await app.settle();
+    await app.searchCard('bolt', 'Lightning Bolt');
     await app.tap(find.text('Lightning Bolt').last);
     await app.tap(find.byTooltip('Aggiungi una copia'));
     await app.tap(find.text('Aggiungi alla raccolta'));

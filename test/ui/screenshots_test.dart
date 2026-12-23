@@ -4,8 +4,10 @@ import 'dart:ui' as ui;
 import 'package:card_watch/domain/binder.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show BackButton;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/price_fixtures.dart';
 import 'app_harness.dart';
 
 /// Salva in `build/screenshots` le schermate principali, da rivedere a occhio.
@@ -45,13 +47,34 @@ void main() {
         binderId: rare,
         slot: slot * 2 % 9,
         quantity: slot.isEven ? 2 : 1,
+        cardmarketId: slot + 1,
       );
     }
     await app.card('Lupo di cenere');
     await app.card('Golem di sale');
 
-    await app.start();
+    final guide = priceGuide([
+      for (var id = 1; id <= 5; id++)
+        {
+          'idProduct': id,
+          'trend': id * 7.35,
+          'avg30': id * 6.9,
+          'avg': id * 8.1,
+          'low': id * 3.5,
+        },
+    ]);
+    await app.run(() async {
+      await app.library.recordMarketPrices(guide);
+      await app.db.execute(
+        "INSERT INTO market_history SELECT cardmarket_id, '2026-12-15', "
+        'cents * 9 / 10, NULL FROM market_history',
+      );
+    });
+    await app.start(guide: guide);
     await shoot('1-home');
+    await app.tap(find.text('Valore della raccolta'));
+    await shoot('9-valore');
+    await app.tap(find.byType(BackButton));
     await app.tap(find.text('Rare e mitiche'));
     await shoot('2-raccoglitore');
     await app.tap(app.pocket(0));
@@ -66,9 +89,7 @@ void main() {
     await app.tap(find.text('Salva'));
     await shoot('6-raccoglitore-4x4');
     await app.tap(find.byTooltip('Aggiungi carta'));
-    await tester.enterText(find.byType(EditableText), 'bolt');
-    await tester.pump(const Duration(milliseconds: 500));
-    await app.settle();
+    await app.searchCard('bolt', 'Lightning Bolt');
     await shoot('7-ricerca');
     await app.tap(find.text('Lightning Bolt').last);
     await shoot('8-aggiungi');

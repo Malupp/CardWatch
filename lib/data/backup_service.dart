@@ -9,7 +9,7 @@ class BackupService {
   final Database _db;
 
   static const _format = 'cardwatch-backup';
-  static const _version = 1;
+  static const _version = 2;
 
   /// In ordine di dipendenza: le tabelle riferite vengono prima.
   static const _tables = [
@@ -18,6 +18,7 @@ class BackupService {
     'owned_cards',
     'tracked_cards',
     'price_points',
+    'market_history',
     'meta',
   ];
 
@@ -42,8 +43,9 @@ class BackupService {
     if (root is! Map || root['format'] != _format) {
       throw const FormatException('Non e un backup di CardWatch');
     }
-    if (root['version'] != _version) {
-      throw FormatException('Versione non supportata: ${root['version']}');
+    final version = root['version'];
+    if (version != 1 && version != _version) {
+      throw FormatException('Versione non supportata: $version');
     }
     final tables = root['tables'];
     if (tables is! Map) throw const FormatException('Backup incompleto');
@@ -53,6 +55,8 @@ class BackupService {
         await txn.delete(table);
       }
       for (final table in _tables) {
+        // La versione 1 non aveva ancora lo storico di mercato.
+        if (version == 1 && table == 'market_history') continue;
         final rows = tables[table];
         if (rows is! List) throw FormatException('Manca la tabella $table');
         final columns = await _columns(txn, table);

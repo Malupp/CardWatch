@@ -63,4 +63,17 @@ void main() {
       expect(await service.export(), before);
     }
   });
+
+  test('accetta i backup della versione 1', () async {
+    final service = BackupService(db);
+    final old = jsonDecode(await service.export()) as Map<String, dynamic>;
+    old['version'] = 1;
+    final tables = old['tables'] as Map<String, dynamic>
+      ..remove('market_history');
+    for (final row in tables['printings'] as List) {
+      (row as Map).remove('cardmarket_id');
+    }
+    await service.restore(jsonEncode(old));
+    expect(await db.query('owned_cards'), hasLength(1));
+  });
 }

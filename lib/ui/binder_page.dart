@@ -6,8 +6,11 @@ import 'package:provider/provider.dart';
 
 import '../app/theme.dart';
 import '../data/library.dart';
+import '../data/market_prices.dart';
 import '../domain/binder.dart';
+import '../domain/money.dart';
 import '../domain/owned_card.dart';
+import '../domain/valuation.dart';
 import 'binder_form_page.dart';
 import 'binders_page.dart';
 import 'card_sheet.dart';
@@ -101,6 +104,8 @@ class _BinderPageState extends State<BinderPage> {
     // Il raccoglitore e' appena stato eliminato e la pagina sta per chiudersi.
     if (binder == null) return const Scaffold();
 
+    final prices = context.watch<MarketPrices>();
+    final value = valuate(library.cardsIn(binder.id), prices.ofCard);
     final slots = library.slotsOf(binder.id);
     final tray = library.unplaced(gameId: binder.gameId);
     final lastSlot = slots.keys.fold(-1, max);
@@ -116,7 +121,9 @@ class _BinderPageState extends State<BinderPage> {
             Text(binder.name, overflow: TextOverflow.ellipsis),
             Text(
               'Magic, '
-              '${countLabel(library.copiesIn(binder.id), 'carta', 'carte')}',
+              '${countLabel(library.copiesIn(binder.id), 'carta', 'carte')}'
+              '${value.cents == 0 ? '' : ', ${formatCents(value.cents)}'}',
+              overflow: TextOverflow.ellipsis,
               style: AppText.small.copyWith(fontFamily: 'Barlow'),
             ),
           ],
@@ -214,8 +221,10 @@ class _BinderPageState extends State<BinderPage> {
                     if (tray.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       SizedBox(
-                        height: 92,
+                        height: 100,
                         child: ListView.separated(
+                          // Spazio per il contorno della carta scelta.
+                          padding: const EdgeInsets.all(4),
                           scrollDirection: Axis.horizontal,
                           itemCount: tray.length,
                           separatorBuilder: (_, _) => const SizedBox(width: 10),
@@ -400,14 +409,14 @@ class _PocketGrid extends StatelessWidget {
             key: ValueKey('tasca $slot'),
             color: AppColors.bar,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(cardCornerRadius(width)),
               side: BorderSide(
                 color: hovering.isNotEmpty
                     ? AppColors.accent
                     : active
-                    ? AppColors.muted
+                    ? AppColors.outline
                     : AppColors.bar,
-                width: 2,
+                width: hovering.isNotEmpty ? 3 : 1,
               ),
             ),
             clipBehavior: Clip.antiAlias,
@@ -416,7 +425,7 @@ class _PocketGrid extends StatelessWidget {
               child: Center(
                 child: Icon(
                   active ? Icons.arrow_downward : Icons.add,
-                  color: active ? AppColors.text : AppColors.outline,
+                  color: active ? AppColors.accent : AppColors.outline,
                   size: 22,
                 ),
               ),
@@ -475,38 +484,34 @@ class _CardWithCount extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AspectRatio(
     aspectRatio: cardAspectRatio,
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        CardImage(card.printing),
-        if (card.quantity > 1)
-          Positioned(
-            right: 3,
-            // Sopra il bordo inferiore, dove sono artista e copyright.
-            bottom: 14,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-              decoration: BoxDecoration(
-                color: AppColors.ground,
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: Text(
-                'x${card.quantity}',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+    child: CardOutline(
+      visible: selected,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          CardImage(card.printing),
+          if (card.quantity > 1)
+            Positioned(
+              right: 3,
+              // Sopra il bordo inferiore, dove sono artista e copyright.
+              bottom: 14,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                decoration: BoxDecoration(
+                  color: AppColors.ground,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Text(
+                  'x${card.quantity}',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
-          ),
-        if (selected)
-          DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border.all(color: AppColors.accent, width: 3),
-              borderRadius: BorderRadius.circular(5),
-            ),
-          ),
-      ],
+        ],
+      ),
     ),
   );
 }

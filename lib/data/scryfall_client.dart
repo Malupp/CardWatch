@@ -43,6 +43,7 @@ class SearchResult {
         setCode: set,
         collectorNumber: number,
         imageUrl: (images as Map?)?['normal'] as String?,
+        cardmarketId: json['cardmarket_id'] as int?,
       ),
       localizedName: json['printed_name'] as String?,
       hasPlaceholderImage: const {
@@ -66,7 +67,11 @@ class SearchResult {
 
   /// Completa una stampa tradotta con prezzo e immagine di quella principale.
   SearchResult completedWith(SearchResult main) => SearchResult(
-    printing: hasPlaceholderImage ? main.printing : printing,
+    printing: hasPlaceholderImage
+        ? main.printing
+        : printing.withCardmarketId(
+            main.printing.cardmarketId ?? printing.cardmarketId,
+          ),
     localizedName: localizedName,
     priceCents: priceCents ?? main.priceCents,
   );
@@ -83,17 +88,46 @@ class SearchPageData {
 class ScryfallClient {
   ScryfallClient({
     http.Client? client,
-    this.minInterval = const Duration(milliseconds: 500),
+    this.minInterval = const Duration(milliseconds: 100),
   }) : _client = client ?? http.Client();
 
   final http.Client _client;
   final Duration minInterval;
   Future<void> _turn = Future.value();
 
+  /// Risposte recenti: tornare su una carta gia' vista e' immediato.
+  final _cache = <Uri, (DateTime, Map<String, dynamic>)>{};
+  static const _cacheSize = 60;
+
   static const _headers = {
     'User-Agent': 'CardWatch/2.0',
     'Accept': 'application/json',
   };
+
+  /// Nomi inglesi che contengono [text], al massimo venti.
+  Future<List<String>> suggest(String text) async {
+    final json = await _json(
+      Uri.https('api.scryfall.com', '/cards/autocomplete', {'q': text}),
+    );
+    return [...?(json?['data'] as List?)?.cast<String>()];
+  }
+
+  /// Carte con nome italiano che contiene [text], una sola volta ciascuna.
+  Future<List<SearchResult>> suggestItalian(String text) async =>
+      (await searchExact('($text) lang:it', unique: 'cards')).results;
+
+  /// Tutte le stampe della carta [name], dalla piu' recente.
+  Future<SearchPageData> printsOf(String name, {bool italian = false}) async {
+    final language = italian ? ' lang:it' : '';
+    final clean = name.replaceAll('"', '');
+    final exact = await searchExact('!"$clean"$language', order: 'released');
+    if (exact.results.isNotEmpty) return exact;
+    // Nomi storpiati nei vecchi dati, o carte a due facce.
+    return searchExact(
+      '"${clean.split(' // ').first}"$language',
+      order: 'released',
+    );
+  }
 
   /// Cerca per nome, prima in inglese e poi fra le carte stampate in italiano.
   Future<SearchPageData> search(String text) async {
@@ -112,14 +146,31 @@ class ScryfallClient {
   Future<List<SearchResult>> complete(List<SearchResult> results) async {
     bool incomplete(SearchResult r) =>
         r.localizedName != null &&
-        (r.priceCents == null || r.hasPlaceholderImage);
+        (r.priceCents == null ||
+            r.printing.cardmarketId == null ||
+            r.hasPlaceholderImage);
 
+    final found = await lookup(
+      results.where(incomplete).map((r) => r.printing),
+    );
+    return [
+      for (final result in results)
+        if (found[result.printing.id] case final main? when incomplete(result))
+          result.completedWith(main)
+        else
+          result,
+    ];
+  }
+
+  /// Versione principale delle stampe indicate, per id.
+  Future<Map<String, SearchResult>> lookup(Iterable<Printing> printings) async {
     final identifiers = [
-      for (final result in results.where(incomplete))
-        {
-          'set': result.printing.setCode,
-          'collector_number': result.printing.collectorNumber,
-        },
+      for (final printing in printings)
+        if (printing.setCode != null && printing.collectorNumber != null)
+          {
+            'set': printing.setCode,
+            'collector_number': printing.collectorNumber,
+          },
     ];
     final found = <String, SearchResult>{};
     for (var i = 0; i < identifiers.length; i += _collectionLimit) {
@@ -133,31 +184,48 @@ class ScryfallClient {
         found[result.printing.id] = result;
       }
     }
-    return [
-      for (final result in results)
-        if (found[result.printing.id] case final main? when incomplete(result))
-          result.completedWith(main)
-        else
-          result,
-    ];
+    return found;
   }
 
   /// Cerca con la sintassi di Scryfall, una voce per ogni stampa cartacea.
-  Future<SearchPageData> searchExact(String query) => _load(
+  Future<SearchPageData> searchExact(
+    String query, {
+    String unique = 'prints',
+    String order = 'name',
+  }) => _load(
     Uri.https('api.scryfall.com', '/cards/search', {
       'q': '$query game:paper',
-      'unique': 'prints',
-      'order': 'name',
+      'unique': unique,
+      'order': order,
     }),
   );
 
   Future<SearchPageData> loadMore(Uri next) => _load(next);
 
   Future<SearchPageData> _load(Uri uri, {String? body}) async {
+    final json = await _json(uri, body: body);
+    if (json == null) return const SearchPageData([]);
+    final next = json['next_page'] as String?;
+    return SearchPageData(
+      [
+        for (final card in json['data'] as List)
+          SearchResult.fromJson(card as Map<String, dynamic>),
+      ],
+      next: json['has_more'] == true && next != null ? Uri.parse(next) : null,
+    );
+  }
+
+  /// `null` se non ci sono risultati.
+  Future<Map<String, dynamic>?> _json(Uri uri, {String? body}) async {
+    if (_cache[uri] case (final at, final json)
+        when body == null &&
+            DateTime.now().difference(at) < const Duration(hours: 12)) {
+      return json;
+    }
     final response = await _send(uri, body);
     // 404: nessun risultato. 400: testo non interpretabile come ricerca.
     if (response.statusCode == 404 || response.statusCode == 400) {
-      return const SearchPageData([]);
+      return null;
     }
     if (response.statusCode == 429) {
       throw const ScryfallException(
@@ -171,14 +239,11 @@ class ScryfallClient {
     }
     final json =
         jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
-    final next = json['next_page'] as String?;
-    return SearchPageData(
-      [
-        for (final card in json['data'] as List)
-          SearchResult.fromJson(card as Map<String, dynamic>),
-      ],
-      next: json['has_more'] == true && next != null ? Uri.parse(next) : null,
-    );
+    if (body == null) {
+      if (_cache.length >= _cacheSize) _cache.remove(_cache.keys.first);
+      _cache[uri] = (DateTime.now(), json);
+    }
+    return json;
   }
 
   Future<http.Response> _send(Uri uri, String? body) async {

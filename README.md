@@ -7,11 +7,13 @@ Raccoglitore virtuale per le carte collezionabili che possiedi. Per ora supporta
 - Più raccoglitori separati, con pagine 3x3, 4x3 o 4x4
 - Carte spostabili trascinandole, anche fra pagine, o toccando carta e tasca
 - Ricerca in inglese e in italiano, con scelta della stampa, lingua, condizione, finitura e copie
+- Prezzi giornalieri di Cardmarket: tendenza, medie e offerta minima
+- Valore della raccolta e dei raccoglitori, con andamento nel tempo
 - Consultazione offline della raccolta già scaricata
 - Backup e ripristino su file
 - Import automatico dei dati della versione 1
 
-Il controllo dei prezzi e gli altri giochi arrivano nelle prossime fasi: vedi `codex/progress.md`.
+Wishlist, avvisi, simulazione di vendita, PDF e altri giochi arrivano nelle prossime fasi: vedi `codex/progress.md`.
 
 ## Sviluppo
 

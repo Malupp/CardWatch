@@ -8,6 +8,7 @@ Map<String, dynamic> scryfallCard(
   String number = '1',
   String? eur,
   String? printedName,
+  int? cardmarketId,
 }) => {
   'name': name,
   'printed_name': ?printedName,
@@ -16,6 +17,7 @@ Map<String, dynamic> scryfallCard(
   'collector_number': number,
   'image_uris': {'normal': 'https://example.test/$set-$number.jpg'},
   'prices': {'eur': eur},
+  'cardmarket_id': ?cardmarketId,
 };
 
 http.Response jsonResponse(List<Object?> cards, {String? next}) =>

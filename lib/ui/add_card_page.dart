@@ -5,9 +5,9 @@ import '../app/theme.dart';
 import '../data/library.dart';
 import '../data/scryfall_client.dart';
 import '../domain/card_attributes.dart';
-import '../domain/money.dart';
 import 'widgets/card_image.dart';
 import 'widgets/common.dart';
+import 'widgets/price_view.dart';
 
 class AddCardPage extends StatefulWidget {
   const AddCardPage({super.key, required this.result, this.binderId, this.slot});
@@ -67,7 +67,6 @@ class _AddCardPageState extends State<AddCardPage> {
   Widget build(BuildContext context) {
     final library = context.watch<Library>();
     final printing = widget.result.printing;
-    final price = widget.result.priceCents;
     final binders = {
       for (final binder in library.binders)
         if (binder.gameId == printing.gameId) binder.id: binder.name,
@@ -103,22 +102,19 @@ class _AddCardPageState extends State<AddCardPage> {
                               '${printing.collectorNumber}',
                               style: AppText.small,
                             ),
-                            if (price != null) ...[
-                              const SizedBox(height: 14),
-                              Text(
-                                formatCents(price),
-                                style: AppText.strong.copyWith(fontSize: 22),
-                              ),
-                              const Text(
-                                'Prezzo di mercato, non foil',
-                                style: AppText.small,
-                              ),
-                            ],
+                            const SizedBox(height: 14),
+                            MainPrice(
+                              printing: printing,
+                              isFoil: _foil,
+                              fallbackCents: widget.result.priceCents,
+                            ),
                           ],
                         ),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 16),
+                  PriceDetails(printing: printing, isFoil: _foil),
                   const SizedBox(height: 20),
                   LabeledField(
                     label: 'Lingua',

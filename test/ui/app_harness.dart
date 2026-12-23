@@ -2,13 +2,17 @@ import 'dart:convert';
 
 import 'package:card_watch/app/app.dart';
 import 'package:card_watch/data/library.dart';
+import 'package:card_watch/data/market_prices.dart';
+import 'package:card_watch/data/price_guide.dart';
 import 'package:card_watch/data/scryfall_client.dart';
 import 'package:card_watch/domain/binder.dart';
 import 'package:card_watch/domain/printing.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../data/test_database.dart';
@@ -43,6 +47,7 @@ class AppHarness {
     addTearDown(tester.view.reset);
 
     final harness = await tester.runAsync(() async {
+      SharedPreferences.setMockInitialValues({});
       await (_fonts ??= _loadFonts());
       final db = await openTestDatabase();
       final library = Library(db);
@@ -73,6 +78,7 @@ class AppHarness {
     String? binderId,
     int? slot,
     int quantity = 1,
+    int? cardmarketId,
   }) => run(() async {
     final card = await library.addCard(
       printing: Printing(
@@ -80,7 +86,9 @@ class AppHarness {
         gameId: GameIds.magic,
         name: name,
         setName: 'Set di prova',
+        setCode: 'tst',
         collectorNumber: '1',
+        cardmarketId: cardmarketId,
       ),
       quantity: quantity,
       isFoil: false,
@@ -92,18 +100,26 @@ class AppHarness {
     return card.id;
   });
 
-  Future<void> start({MockClientHandler? scryfall}) async {
+  /// Risposta predefinita: un solo nome con una sola stampa.
+  static http.Response _oneCard(http.Request request) =>
+      request.url.path.endsWith('autocomplete')
+      ? jsonResponse(['Lightning Bolt'])
+      : jsonResponse([
+          scryfallCard('Lightning Bolt', eur: '1.25')..remove('image_uris'),
+        ]);
+
+  Future<void> start({MockClientHandler? scryfall, PriceGuide? guide}) async {
     await tester.pumpWidget(
       CardWatchApp(
         library: library,
+        prices: MarketPrices(
+          guide: guide,
+          client: MockClient((_) async => http.Response('', 500)),
+        ),
         scryfall: ScryfallClient(
           minInterval: Duration.zero,
           client: MockClient(
-            scryfall ??
-                (_) async => jsonResponse([
-                  scryfallCard('Lightning Bolt', eur: '1.25')
-                    ..remove('image_uris'),
-                ]),
+            scryfall ?? (request) async => _oneCard(request),
           ),
         ),
       ),
@@ -125,6 +141,14 @@ class AppHarness {
   Future<void> tap(Finder finder) async {
     await tester.tap(finder);
     await settle();
+  }
+
+  /// Scrive un nome e sceglie il primo suggerimento.
+  Future<void> searchCard(String text, String name) async {
+    await tester.enterText(find.byType(EditableText), text);
+    await tester.pump(const Duration(milliseconds: 500));
+    await settle();
+    await tap(find.text(name));
   }
 
   Map<int, String> slots(String binderId) => library

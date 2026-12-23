@@ -3,12 +3,16 @@ import 'package:provider/provider.dart';
 
 import '../app/theme.dart';
 import '../data/library.dart';
+import '../data/market_prices.dart';
 import '../domain/binder.dart';
+import '../domain/money.dart';
+import '../domain/valuation.dart';
 import 'binder_form_page.dart';
 import 'binder_page.dart';
 import 'review_page.dart';
 import 'settings_page.dart';
 import 'unplaced_page.dart';
+import 'value_page.dart';
 import 'widgets/binder_cover.dart';
 import 'widgets/common.dart';
 
@@ -22,6 +26,7 @@ class BindersPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final library = context.watch<Library>();
+    final prices = context.watch<MarketPrices>();
     final unplaced = library.unplacedCopies();
     final review = library.toReview.length;
     // Spazio per nome e conteggio, che crescono con il testo del telefono.
@@ -59,6 +64,14 @@ class BindersPage extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 18),
+        if (library.cards.isNotEmpty) ...[
+          _ValueBar(
+            prices: prices,
+            cents: valuate(library.cards, prices.ofCard).cents,
+            onOpen: () => open(const ValuePage()),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (unplaced > 0) ...[
           NoticeBar(
             icon: Icons.style_outlined,
@@ -92,6 +105,10 @@ class BindersPage extends StatelessWidget {
               _BinderTile(
                 binder: binder,
                 copies: library.copiesIn(binder.id),
+                cents: valuate(
+                  library.cardsIn(binder.id),
+                  prices.ofCard,
+                ).cents,
                 onTap: () => open(BinderPage(binderId: binder.id)),
               ),
             _NewBinderTile(
@@ -105,20 +122,72 @@ class BindersPage extends StatelessWidget {
   }
 }
 
+/// Valore della raccolta, o lo stato del download dei prezzi.
+class _ValueBar extends StatelessWidget {
+  const _ValueBar({
+    required this.prices,
+    required this.cents,
+    required this.onOpen,
+  });
+
+  final MarketPrices prices;
+  final int cents;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = prices.guide != null;
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        title: Text(ready ? 'Valore della raccolta' : 'Prezzi Cardmarket'),
+        subtitle: ready
+            ? null
+            : Text(
+                prices.updating
+                    ? 'Download in corso'
+                    : prices.error ?? 'Tocca per scaricarli',
+              ),
+        trailing: ready
+            ? Text(
+                formatCents(cents),
+                style: AppText.strong.copyWith(fontSize: 20),
+              )
+            : prices.updating
+            ? const SizedBox.square(
+                dimension: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              )
+            : const Icon(Icons.refresh),
+        onTap: ready
+            ? onOpen
+            : prices.updating
+            ? null
+            : prices.update,
+      ),
+    );
+  }
+}
+
 class _BinderTile extends StatelessWidget {
   const _BinderTile({
     required this.binder,
     required this.copies,
+    required this.cents,
     required this.onTap,
   });
 
   final Binder binder;
   final int copies;
+  final int cents;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
+    borderRadius: BorderRadius.circular(14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -136,7 +205,10 @@ class _BinderTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         Text(
-          'Magic, ${countLabel(copies, 'carta', 'carte')}',
+          cents == 0
+              ? 'Magic, ${countLabel(copies, 'carta', 'carte')}'
+              : '${countLabel(copies, 'carta', 'carte')}, '
+                    '${formatCents(cents)}',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppText.small,

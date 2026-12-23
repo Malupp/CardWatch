@@ -1,7 +1,7 @@
 # Architecture (v2)
 
 - `lib/domain`: plain Dart models. No Flutter, no I/O.
-- `lib/data`: `AppDatabase` (schema), repositories (SQL), `Library` (observable state), `ScryfallClient`, `BackupService`.
+- `lib/data`: `AppDatabase` (schema), repositories (SQL), `Library` (observable state), `ScryfallClient`, `MarketPrices` (Cardmarket guide), `BackupService`.
 - `lib/legacy`: v1 models and import. Only reads `shared_preferences`.
 - `lib/ui`: pages and widgets. They read `Library` with `context.watch` and change data only through its methods.
 

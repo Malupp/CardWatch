@@ -186,4 +186,43 @@ void main() {
     expect(await scryfall.complete(page.results), page.results);
     expect(calls, 1);
   });
+
+  test('non ripete una ricerca appena fatta', () async {
+    var calls = 0;
+    final scryfall = client((_) async {
+      calls++;
+      return jsonResponse(['Lightning Bolt']);
+    });
+    expect(await scryfall.suggest('bolt'), ['Lightning Bolt']);
+    expect(await scryfall.suggest('bolt'), ['Lightning Bolt']);
+    expect(calls, 1);
+  });
+
+  test('ripiega sul primo nome se quello esatto non esiste', () async {
+    final queries = <String>[];
+    final page = await client((request) async {
+      queries.add(request.url.queryParameters['q']!);
+      return queries.length == 1
+          ? http.Response('{}', 404)
+          : jsonResponse([scryfallCard('Delver // Insect')]);
+    }).printsOf('Delver // Insect');
+    expect(queries, [
+      '!"Delver // Insect" game:paper',
+      '"Delver" game:paper',
+    ]);
+    expect(page.results, hasLength(1));
+  });
+
+  test('la stampa tradotta riceve l id Cardmarket', () async {
+    final scryfall = client(
+      (request) async => jsonResponse([
+        request.method == 'POST'
+            ? scryfallCard('Uno', eur: '1.00', cardmarketId: 42)
+            : scryfallCard('Uno', printedName: 'Primo'),
+      ]),
+    );
+    final page = await scryfall.searchItalian('primo');
+    final completed = await scryfall.complete(page.results);
+    expect(completed.single.printing.cardmarketId, 42);
+  });
 }

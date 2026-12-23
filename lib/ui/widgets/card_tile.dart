@@ -12,6 +12,7 @@ class CardTile extends StatelessWidget {
     this.title,
     this.detail,
     this.highlightDetail = false,
+    this.smallImage = false,
     this.trailing,
     this.onTap,
   });
@@ -20,6 +21,7 @@ class CardTile extends StatelessWidget {
   final String? title;
   final String? detail;
   final bool highlightDetail;
+  final bool smallImage;
   final Widget? trailing;
   final VoidCallback? onTap;
 
@@ -28,6 +30,7 @@ class CardTile extends StatelessWidget {
     final number = printing.collectorNumber;
     return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 9),
         decoration: const BoxDecoration(
@@ -35,7 +38,7 @@ class CardTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            SizedBox(width: 56, child: CardImage(printing)),
+            SizedBox(width: 56, child: CardImage(printing, small: smallImage)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

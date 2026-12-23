@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app/theme.dart';
 import '../data/library.dart';
+import '../data/market_prices.dart';
 import '../data/scryfall_client.dart';
 import '../domain/money.dart';
 import '../domain/printing.dart';
@@ -64,23 +66,38 @@ class SearchView extends StatefulWidget {
   State<SearchView> createState() => _SearchViewState();
 }
 
+/// Nome proposto mentre si scrive.
+typedef _Suggestion = ({String name, String? localizedName});
+
+/// Prima si sceglie il nome, poi la stampa: le liste restano corte e veloci.
 class _SearchViewState extends State<SearchView> {
+  static const _recentKey = 'recent_searches';
+  static const _recentLimit = 10;
+
   late final _text = TextEditingController(text: widget.initialText);
   Timer? _debounce;
 
   /// Cambia a ogni ricerca: le risposte di quelle superate vengono ignorate.
   int _request = 0;
+  List<String> _recent = const [];
+  List<_Suggestion> _suggestions = const [];
   List<SearchResult> _results = const [];
   Uri? _next;
   String? _error;
+  VoidCallback? _retryAction;
   bool _loading = false;
+
+  /// Testo dell'ultima ricerca conclusa, vuoto se non ce n'e' una.
   String _searched = '';
   bool _italianOnly = false;
 
   @override
   void initState() {
     super.initState();
-    if (widget.initialText.isNotEmpty) _search();
+    _loadRecent();
+    if (widget.initialText.isNotEmpty) {
+      _openName(widget.initialText, remember: false);
+    }
   }
 
   @override
@@ -90,44 +107,145 @@ class _SearchViewState extends State<SearchView> {
     super.dispose();
   }
 
-  void _onChanged(String _) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 450), _search);
+  Future<void> _loadRecent() async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() => _recent = preferences.getStringList(_recentKey) ?? const []);
   }
 
-  Future<void> _search() async {
+  Future<void> _remember(String name) async {
+    final recent = [
+      name,
+      ..._recent.where((other) => other != name),
+    ].take(_recentLimit).toList();
+    setState(() => _recent = recent);
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setStringList(_recentKey, recent);
+  }
+
+  void _onChanged(String _) {
     _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 250), _suggest);
+  }
+
+  void _clear() {
+    _debounce?.cancel();
+    _request++;
+    _text.clear();
+    setState(_reset);
+  }
+
+  void _reset() {
+    _suggestions = const [];
+    _results = const [];
+    _next = null;
+    _error = null;
+    _loading = false;
+    _searched = '';
+  }
+
+  /// Propone i nomi, in italiano se in inglese non ce ne sono.
+  Future<void> _suggest() async {
     final text = _text.text.trim();
-    final request = ++_request;
     if (text.length < 2) {
-      setState(() {
-        _results = const [];
-        _next = null;
-        _error = null;
-        _loading = false;
-        _searched = '';
-      });
+      _request++;
+      setState(_reset);
       return;
     }
     final scryfall = context.read<ScryfallClient>();
     final italianOnly = _italianOnly;
     await _run(
-      request,
-      () => italianOnly ? scryfall.searchItalian(text) : scryfall.search(text),
-      (page) {
-        _results = page.results;
+      retry: _suggest,
+      load: () async {
+        final english = italianOnly
+            ? const <String>[]
+            : await scryfall.suggest(text);
+        if (english.isNotEmpty) {
+          return [
+            for (final name in english) (name: name, localizedName: null),
+          ];
+        }
+        return [
+          for (final card in await scryfall.suggestItalian(text))
+            (name: card.printing.name, localizedName: card.localizedName),
+        ];
+      },
+      apply: (List<_Suggestion> suggestions) {
+        _reset();
+        _suggestions = suggestions;
         _searched = text;
       },
     );
   }
 
-  void _toggleItalian() {
-    setState(() => _italianOnly = !_italianOnly);
-    _search();
+  /// Mostra le stampe di una carta.
+  Future<void> _openName(
+    String name, {
+    bool italian = false,
+    bool remember = true,
+  }) async {
+    _debounce?.cancel();
+    _text.text = name;
+    if (remember) {
+      FocusScope.of(context).unfocus();
+      unawaited(_remember(name));
+    }
+    final scryfall = context.read<ScryfallClient>();
+    await _showPrints(
+      () => scryfall.printsOf(name, italian: italian || _italianOnly),
+      retry: () =>
+          _openName(name, italian: italian, remember: remember),
+    );
+  }
+
+  /// Invio dalla tastiera: tutte le stampe che contengono il testo.
+  Future<void> _searchAll() async {
+    _debounce?.cancel();
+    final text = _text.text.trim();
+    if (text.length < 2) return;
+    final scryfall = context.read<ScryfallClient>();
+    final italianOnly = _italianOnly;
+    await _showPrints(
+      () => italianOnly ? scryfall.searchItalian(text) : scryfall.search(text),
+      retry: _searchAll,
+    );
+  }
+
+  Future<void> _showPrints(
+    Future<SearchPageData> Function() load, {
+    required VoidCallback retry,
+  }) async {
+    final text = _text.text;
+    final done = await _run(
+      retry: retry,
+      load: load,
+      apply: (SearchPageData page) {
+        _reset();
+        _results = page.results;
+        _next = page.next;
+        _searched = text;
+      },
+    );
+    if (done) await _complete();
+  }
+
+  Future<void> _loadMore() async {
+    final scryfall = context.read<ScryfallClient>();
+    final next = _next!;
+    final done = await _run(
+      retry: _loadMore,
+      load: () => scryfall.loadMore(next),
+      apply: (SearchPageData page) {
+        _results = [..._results, ...page.results];
+        _next = page.next;
+      },
+    );
+    if (done) await _complete();
   }
 
   /// Aggiunge prezzi e immagini mancanti; se fallisce resta l'elenco com'e'.
-  Future<void> _complete(int request) async {
+  Future<void> _complete() async {
+    final request = _request;
     final results = _results;
     try {
       final completed = await context.read<ScryfallClient>().complete(results);
@@ -138,40 +256,35 @@ class _SearchViewState extends State<SearchView> {
     }
   }
 
-  Future<void> _loadMore() {
-    final scryfall = context.read<ScryfallClient>();
-    final next = _next!;
-    return _run(_request, () => scryfall.loadMore(next), (page) {
-      _results = [..._results, ...page.results];
-    });
-  }
-
-  Future<void> _run(
-    int request,
-    Future<SearchPageData> Function() load,
-    void Function(SearchPageData page) apply,
-  ) async {
+  /// Restituisce `true` se la risposta e' arrivata ed e' ancora attuale.
+  Future<bool> _run<T>({
+    required Future<T> Function() load,
+    required void Function(T value) apply,
+    required VoidCallback retry,
+  }) async {
+    final request = ++_request;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final page = await load();
-      if (!mounted || request != _request) return;
+      final value = await load();
+      if (!mounted || request != _request) return false;
       setState(() {
-        apply(page);
-        _next = page.next;
+        apply(value);
         _loading = false;
       });
-      unawaited(_complete(request));
+      return true;
     } catch (error) {
-      if (!mounted || request != _request) return;
+      if (!mounted || request != _request) return false;
       setState(() {
         _error = error is ScryfallException
             ? error.message
             : 'Risposta non valida. Riprova.';
+        _retryAction = retry;
         _loading = false;
       });
+      return false;
     }
   }
 
@@ -206,13 +319,18 @@ class _SearchViewState extends State<SearchView> {
         child: TextField(
           controller: _text,
           onChanged: _onChanged,
-          onSubmitted: (_) => _search(),
+          onSubmitted: (_) => _searchAll(),
           textInputAction: TextInputAction.search,
           autocorrect: false,
           autofocus: !widget.showTitle && widget.initialText.isEmpty,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'Nome della carta Magic',
-            prefixIcon: Icon(Icons.search),
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: IconButton(
+              icon: const Icon(Icons.close),
+              tooltip: 'Cancella',
+              onPressed: _clear,
+            ),
           ),
         ),
       ),
@@ -221,7 +339,10 @@ class _SearchViewState extends State<SearchView> {
         child: AppChip(
           label: 'Solo nomi italiani',
           selected: _italianOnly,
-          onTap: _toggleItalian,
+          onTap: () {
+            setState(() => _italianOnly = !_italianOnly);
+            _suggest();
+          },
         ),
       ),
       SizedBox(
@@ -233,32 +354,79 @@ class _SearchViewState extends State<SearchView> {
   );
 
   Widget _body(BuildContext context) {
-    if (_results.isEmpty) {
-      if (_error case final error?) return _retry(error, _search);
-      if (_loading) return const SizedBox.shrink();
-      return EmptyMessage(
-        _searched.isEmpty
-            ? 'Scrivi il nome in inglese o in italiano.'
-            : 'Nessuna carta trovata per "$_searched".',
+    final padding = EdgeInsets.fromLTRB(20, 0, 20, bottomSpace(context));
+    if (_results.isNotEmpty) return _prints(context, padding);
+    if (_error case final error?) return _retry(error);
+    if (_suggestions.isNotEmpty) {
+      return ListView(
+        padding: padding,
+        children: [
+          for (final suggestion in _suggestions)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(suggestion.localizedName ?? suggestion.name),
+              subtitle: suggestion.localizedName == null
+                  ? null
+                  : Text(suggestion.name),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _openName(
+                suggestion.name,
+                italian: suggestion.localizedName != null,
+              ),
+            ),
+        ],
       );
     }
+    if (_searched.isNotEmpty) {
+      return EmptyMessage('Nessuna carta trovata per "$_searched".');
+    }
+    if (_loading) return const SizedBox.shrink();
+    if (_recent.isEmpty) {
+      return const EmptyMessage('Scrivi il nome in inglese o in italiano.');
+    }
+    return ListView(
+      padding: padding,
+      children: [
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 8),
+          child: Text('Ricerche recenti', style: AppText.small),
+        ),
+        for (final name in _recent)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.history),
+            title: Text(name),
+            onTap: () => _openName(name),
+          ),
+      ],
+    );
+  }
+
+  Widget _prints(BuildContext context, EdgeInsets padding) {
     final library = context.watch<Library>();
+    final prices = context.watch<MarketPrices>();
     return ListView.builder(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, bottomSpace(context)),
+      padding: padding,
       itemCount: _results.length + 1,
       itemBuilder: (context, index) {
         if (index == _results.length) return _footer();
         final result = _results[index];
         final copies = library.copiesOf(result.printing.id);
-        final price = result.priceCents;
+        final price = prices.of(result.printing, isFoil: false);
+        final main = price?.main ?? result.priceCents;
         return CardTile(
           printing: result.printing,
           title: result.localizedName,
           detail: copies == 0 ? "Non ce l'hai" : 'Ne hai $copies',
           highlightDetail: copies > 0,
-          trailing: Text(
-            price == null ? '' : formatCents(price),
-            style: AppText.strong,
+          smallImage: true,
+          trailing: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (main != null) Text(formatCents(main), style: AppText.strong),
+              if (price?.average30 case final average?)
+                Text('30 gg ${formatCents(average)}', style: AppText.small),
+            ],
           ),
           onTap: () => _open(result),
         );
@@ -267,7 +435,7 @@ class _SearchViewState extends State<SearchView> {
   }
 
   Widget _footer() {
-    if (_error case final error?) return _retry(error, _loadMore);
+    if (_error case final error?) return _retry(error);
     if (_next == null) return const SizedBox.shrink();
     return TextButton(
       onPressed: _loading ? null : _loadMore,
@@ -275,11 +443,11 @@ class _SearchViewState extends State<SearchView> {
     );
   }
 
-  Widget _retry(String error, VoidCallback action) => Column(
+  Widget _retry(String error) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
       EmptyMessage(error),
-      TextButton(onPressed: action, child: const Text('Riprova')),
+      TextButton(onPressed: _retryAction, child: const Text('Riprova')),
     ],
   );
 }

@@ -96,6 +96,22 @@ ThemeData buildTheme() {
         borderSide: BorderSide(color: AppColors.outline, width: 2),
       ),
     ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: AppColors.bar,
+      surfaceTintColor: Colors.transparent,
+      dragHandleColor: AppColors.outline,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+    ),
+    dialogTheme: const DialogThemeData(
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(16)),
+      ),
+    ),
     snackBarTheme: const SnackBarThemeData(
       backgroundColor: AppColors.text,
       contentTextStyle: TextStyle(

@@ -17,34 +17,82 @@ final _cardImageCache = CacheManager(
   ),
 );
 
+/// Le carte vere hanno angoli di circa 3 mm su 63 di larghezza.
+double cardCornerRadius(double width) => width * 3 / 63;
+
 class CardImage extends StatelessWidget {
-  const CardImage(this.printing, {super.key});
+  const CardImage(this.printing, {super.key, this.small = false});
 
   final Printing printing;
 
+  /// Versione leggera, per le miniature degli elenchi.
+  final bool small;
+
   @override
   Widget build(BuildContext context) {
-    final url = printing.imageUrl;
+    var url = printing.imageUrl;
+    if (small) url = url?.replaceFirst('/normal/', '/small/');
     final fallback = _NameOnly(printing.name);
     // Il nome della carta e' gia' letto da chi la contiene.
     return ExcludeSemantics(
       child: AspectRatio(
-      aspectRatio: cardAspectRatio,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(5),
-        child: url == null
-            ? fallback
-            : CachedNetworkImage(
-                imageUrl: url,
-                cacheManager: _cardImageCache,
-                fit: BoxFit.contain,
-                placeholder: (_, _) => fallback,
-                errorWidget: (_, _, _) => fallback,
-              ),
-      ),
+        aspectRatio: cardAspectRatio,
+        child: LayoutBuilder(
+          builder: (_, box) => ClipRRect(
+            borderRadius: BorderRadius.circular(cardCornerRadius(box.maxWidth)),
+            child: url == null
+                ? fallback
+                : CachedNetworkImage(
+                    imageUrl: url,
+                    cacheManager: _cardImageCache,
+                    // Riempie la sagoma: nessun filo scuro ai lati.
+                    fit: BoxFit.cover,
+                    placeholder: (_, _) => fallback,
+                    errorWidget: (_, _, _) => fallback,
+                  ),
+          ),
+        ),
       ),
     );
   }
+}
+
+/// Contorno di selezione che segue gli angoli della carta senza coprirla.
+class CardOutline extends StatelessWidget {
+  const CardOutline({super.key, required this.visible, required this.child});
+
+  static const width = 3.0;
+
+  final bool visible;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, box) => Stack(
+      clipBehavior: Clip.none,
+      fit: StackFit.passthrough,
+      children: [
+        child,
+        if (visible)
+          Positioned.fill(
+            left: -width,
+            top: -width,
+            right: -width,
+            bottom: -width,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border.all(color: AppColors.accent, width: width),
+                  borderRadius: BorderRadius.circular(
+                    cardCornerRadius(box.maxWidth) + width,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class _NameOnly extends StatelessWidget {

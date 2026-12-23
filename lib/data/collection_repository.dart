@@ -88,6 +88,19 @@ FROM owned_cards o JOIN printings p ON p.id = o.printing_id''';
     return rows.map(OwnedCard.fromRow).toList();
   }
 
+  Future<void> setCardmarketIds(Map<String, int> ids) async {
+    final batch = _db.batch();
+    for (final MapEntry(:key, :value) in ids.entries) {
+      batch.update(
+        'printings',
+        {'cardmarket_id': value},
+        where: 'id = ?',
+        whereArgs: [key],
+      );
+    }
+    await batch.commit(noResult: true);
+  }
+
   /// Stampe Magic della v1 non ancora abbinate a Scryfall.
   Future<List<Printing>> printingsToReview() async {
     final rows = await _db.query(
@@ -295,7 +308,10 @@ FROM owned_cards o JOIN printings p ON p.id = o.printing_id''';
   ) async {
     final updated = await db.update(
       'printings',
-      printing.toRow()..remove('id'),
+      printing.toRow()
+        ..remove('id')
+        // Un id Cardmarket gia' noto non va perso se la ricerca non lo riporta.
+        ..removeWhere((key, value) => key == 'cardmarket_id' && value == null),
       where: 'id = ?',
       whereArgs: [printing.id],
     );

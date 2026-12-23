@@ -5,8 +5,11 @@ import '../domain/binder.dart';
 import '../domain/owned_card.dart';
 import '../domain/printing.dart';
 import '../domain/tracked_card.dart';
+import '../domain/valuation.dart';
 import 'backup_service.dart';
 import 'collection_repository.dart';
+import 'market_history_repository.dart';
+import 'price_guide.dart';
 import 'tracking_repository.dart';
 
 /// Stato osservabile della raccolta, sempre riletto dal database.
@@ -14,10 +17,12 @@ class Library extends ChangeNotifier {
   Library(Database db)
     : _collection = CollectionRepository(db),
       _tracking = TrackingRepository(db),
+      _market = MarketHistoryRepository(db),
       _backup = BackupService(db);
 
   final CollectionRepository _collection;
   final TrackingRepository _tracking;
+  final MarketHistoryRepository _market;
   final BackupService _backup;
 
   List<Binder> binders = const [];
@@ -41,6 +46,18 @@ class Library extends ChangeNotifier {
 
   OwnedCard? card(String id) => cards.where((c) => c.id == id).firstOrNull;
 
+  /// Stampe possedute o monitorate.
+  Iterable<Printing> get printings => [
+    for (final card in cards) card.printing,
+    for (final card in tracked) card.printing,
+  ];
+
+  Iterable<OwnedCard> cardsIn(String binderId) =>
+      cards.where((c) => c.binderId == binderId);
+
+  Future<List<MarketPoint>> marketHistory([int? cardmarketId]) =>
+      cardmarketId == null ? _market.all() : _market.of(cardmarketId);
+
   Map<int, OwnedCard> slotsOf(String binderId) => {
     for (final card in cards)
       if (card.binderId == binderId) card.slot!: card,
@@ -53,7 +70,7 @@ class Library extends ChangeNotifier {
   ];
 
   int copiesIn(String binderId) =>
-      _copies(cards.where((c) => c.binderId == binderId));
+      _copies(cardsIn(binderId));
 
   int copiesOf(String printingId) =>
       _copies(cards.where((c) => c.printing.id == printingId));
@@ -148,6 +165,13 @@ class Library extends ChangeNotifier {
 
   Future<void> untrack(String trackedId) =>
       _change(() => _tracking.untrack(trackedId));
+
+  Future<void> setCardmarketIds(Map<String, int> ids) =>
+      _change(() => _collection.setCardmarketIds(ids));
+
+  /// Aggiunge allo storico i prezzi di oggi. Non cambia i dati mostrati.
+  Future<void> recordMarketPrices(PriceGuide guide) =>
+      _market.record(guide, printings);
 
   Future<String> exportBackup() => _backup.export();
 

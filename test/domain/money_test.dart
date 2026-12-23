@@ -20,4 +20,11 @@ void main() {
       expect(parseCents(text), expected);
     });
   });
+
+  test('formatta con i punti delle migliaia', () {
+    expect(formatCents(5), '€ 0,05');
+    expect(formatCents(99999), '€ 999,99');
+    expect(formatCents(100000), '€ 1.000,00');
+    expect(formatCents(123456789), '€ 1.234.567,89');
+  });
 }
