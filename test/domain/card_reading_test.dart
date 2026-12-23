@@ -48,7 +48,7 @@ void main() {
         for (var column = 0; column < 3; column++)
           // La tasca centrale e' vuota.
           if (row != 1 || column != 1)
-            ...card(column * 230 + 40, row * 420 + 60, 'Carta $row$column nome', [
+            ...card(column * 300 + 40, row * 420 + 60, 'Carta $row$column nome', [
               '010${row * 3 + column + 1}/0281 C',
               'FDN • EN',
             ]),
@@ -57,8 +57,8 @@ void main() {
     expect([for (final r in readings) r.position], [0, 1, 2, 3, 5, 6, 7, 8]);
     // La distanza fra le tasche da' la misura delle carte.
     final frame = readings.first.frame!;
-    expect(frame.width, closeTo(225, 25));
-    expect(frame.left, closeTo(26, 6));
+    expect(frame.width, closeTo(285, 5));
+    expect(frame.left, closeTo(22, 2));
     expect([for (final r in readings) r.code!.number], [
       '101', '102', '103', '104', '106', '107', '108', '109',
     ]);

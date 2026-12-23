@@ -219,7 +219,7 @@ int printEvidence(
       artist != null &&
       useful.any((line) {
         final clean = line.replaceFirst(
-          RegExp(r'^\W*(?:illus\.?|[A-Z0-9]{3,5}\W+[A-Z]{2})\W+'),
+          RegExp(r'^\W*(?:[Ii]llus\.?|[A-Z0-9]{3,5}\W+[A-Z]{2})\W+'),
           '',
         );
         return similarity(clean, artist) >= 0.75;
