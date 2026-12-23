@@ -101,7 +101,7 @@ void main() {
     await tester.enterText(find.byType(EditableText), 'bolt');
     await tester.pump(const Duration(milliseconds: 500));
     await app.settle();
-    await app.tap(find.text('Lightning Bolt'));
+    await app.tap(find.text('Lightning Bolt').last);
     await app.tap(find.byTooltip('Aggiungi una copia'));
     await app.tap(find.text('Aggiungi alla raccolta'));
 
@@ -142,6 +142,30 @@ void main() {
 
     expect(app.library.binders, isEmpty);
     expect(find.text('1 carta da sistemare'), findsOneWidget);
+    await app.close();
+  });
+
+  testWidgets('regge il testo ingrandito su uno schermo piccolo', (
+    tester,
+  ) async {
+    final app = await AppHarness.create(tester);
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final binder = await app.binder(
+      'Un raccoglitore dal nome lungo',
+      format: BinderFormat.grid4x4,
+    );
+    await app.card('Una carta dal nome molto lungo', binderId: binder);
+    await app.card('Lupo');
+    await app.start();
+    await app.tap(find.text('Un raccoglitore dal nome lungo'));
+    await app.tap(app.pocket(0));
+    await app.tap(find.text('Dettagli'));
+    await tester.tapAt(const Offset(20, 40));
+    await app.settle();
+    await app.tap(find.byTooltip('Modifica raccoglitore'));
+    expect(find.text('Salva'), findsOneWidget);
     await app.close();
   });
 }

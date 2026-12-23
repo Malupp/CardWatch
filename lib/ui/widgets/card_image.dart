@@ -26,7 +26,9 @@ class CardImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = printing.imageUrl;
     final fallback = _NameOnly(printing.name);
-    return AspectRatio(
+    // Il nome della carta e' gia' letto da chi la contiene.
+    return ExcludeSemantics(
+      child: AspectRatio(
       aspectRatio: cardAspectRatio,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(5),
@@ -39,6 +41,7 @@ class CardImage extends StatelessWidget {
                 placeholder: (_, _) => fallback,
                 errorWidget: (_, _, _) => fallback,
               ),
+      ),
       ),
     );
   }

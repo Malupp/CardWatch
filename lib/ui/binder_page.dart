@@ -121,7 +121,7 @@ class _BinderPageState extends State<BinderPage> {
             ),
           ],
         ),
-        toolbarHeight: 68,
+        toolbarHeight: 12 + MediaQuery.textScalerOf(context).scale(56),
         actions: [
           RoundButton(
             icon: Icons.tune,
@@ -246,11 +246,11 @@ class _TrayHeader extends StatelessWidget {
   final int count;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 44,
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 48),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           count == 0 ? 'Tutto in ordine' : 'Da sistemare ($count)',
@@ -277,14 +277,14 @@ class _SelectionHeader extends StatelessWidget {
   final VoidCallback onDetails;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 44,
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 48),
     child: Row(
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 card.printing.name,

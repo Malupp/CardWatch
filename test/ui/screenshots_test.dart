@@ -1,10 +1,8 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:card_watch/domain/binder.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,21 +10,8 @@ import 'app_harness.dart';
 
 /// Salva in `build/screenshots` le schermate principali, da rivedere a occhio.
 void main() {
-  Future<void> loadFonts() async {
-    final manifest =
-        jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
-    for (final family in manifest.cast<Map<String, dynamic>>()) {
-      final loader = FontLoader(family['family'] as String);
-      for (final font in (family['fonts'] as List).cast<Map>()) {
-        loader.addFont(rootBundle.load(font['asset'] as String));
-      }
-      await loader.load();
-    }
-  }
-
   testWidgets('schermate', (tester) async {
     final app = await AppHarness.create(tester);
-    await app.run(() async => loadFonts());
 
     Future<void> shoot(String name) => app.run(() async {
       final layer =
@@ -85,7 +70,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await app.settle();
     await shoot('7-ricerca');
-    await app.tap(find.text('Lightning Bolt'));
+    await app.tap(find.text('Lightning Bolt').last);
     await shoot('8-aggiungi');
     await app.close();
   });

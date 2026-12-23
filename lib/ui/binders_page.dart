@@ -24,6 +24,8 @@ class BindersPage extends StatelessWidget {
     final library = context.watch<Library>();
     final unplaced = library.unplaced().length;
     final review = library.toReview.length;
+    // Spazio per nome e conteggio, che crescono con il testo del telefono.
+    final captionHeight = 8 + MediaQuery.textScalerOf(context).scale(44);
 
     void open(Widget page) => Navigator.push(
       context,
@@ -79,11 +81,11 @@ class BindersPage extends StatelessWidget {
         GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: 220,
             mainAxisSpacing: 18,
             crossAxisSpacing: 16,
-            mainAxisExtent: 250,
+            mainAxisExtent: 196 + captionHeight,
           ),
           children: [
             for (final binder in library.binders)
@@ -92,7 +94,10 @@ class BindersPage extends StatelessWidget {
                 copies: library.copiesIn(binder.id),
                 onTap: () => open(BinderPage(binderId: binder.id)),
               ),
-            _NewBinderTile(onTap: () => open(const BinderFormPage())),
+            _NewBinderTile(
+              bottomSpace: captionHeight,
+              onTap: () => open(const BinderFormPage()),
+            ),
           ],
         ),
       ],
@@ -132,6 +137,8 @@ class _BinderTile extends StatelessWidget {
         ),
         Text(
           'Magic, ${countLabel(copies, 'carta', 'carte')}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: AppText.small,
         ),
       ],
@@ -140,13 +147,14 @@ class _BinderTile extends StatelessWidget {
 }
 
 class _NewBinderTile extends StatelessWidget {
-  const _NewBinderTile({required this.onTap});
+  const _NewBinderTile({required this.bottomSpace, required this.onTap});
 
+  final double bottomSpace;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 48),
+    padding: EdgeInsets.only(bottom: bottomSpace),
     child: OutlinedButton(
       onPressed: onTap,
       style: OutlinedButton.styleFrom(

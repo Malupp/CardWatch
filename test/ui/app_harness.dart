@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:card_watch/app/app.dart';
 import 'package:card_watch/data/library.dart';
 import 'package:card_watch/data/scryfall_client.dart';
 import 'package:card_watch/domain/binder.dart';
 import 'package:card_watch/domain/printing.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
@@ -15,6 +18,21 @@ import '../support/scryfall_fixtures.dart';
 class AppHarness {
   AppHarness._(this.tester, this.db, this.library);
 
+  static Future<void>? _fonts;
+
+  /// Con i font veri le misure dei test sono quelle dell'app.
+  static Future<void> _loadFonts() async {
+    final manifest =
+        jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
+    for (final family in manifest.cast<Map<String, dynamic>>()) {
+      final loader = FontLoader(family['family'] as String);
+      for (final font in (family['fonts'] as List).cast<Map<String, dynamic>>()) {
+        loader.addFont(rootBundle.load(font['asset'] as String));
+      }
+      await loader.load();
+    }
+  }
+
   final WidgetTester tester;
   final Database db;
   final Library library;
@@ -25,6 +43,7 @@ class AppHarness {
     addTearDown(tester.view.reset);
 
     final harness = await tester.runAsync(() async {
+      await (_fonts ??= _loadFonts());
       final db = await openTestDatabase();
       final library = Library(db);
       await library.refresh();

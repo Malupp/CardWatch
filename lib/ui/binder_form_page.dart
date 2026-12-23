@@ -198,12 +198,13 @@ class _FormatOption extends StatelessWidget {
     selected: selected,
     onTap: onTap,
     child: SizedBox(
-      height: 134,
+      width: double.infinity,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Column(
           children: [
-            Expanded(
+            SizedBox(
+              height: 90,
               child: Column(
                 spacing: 3,
                 children: [
