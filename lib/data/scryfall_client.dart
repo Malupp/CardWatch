@@ -21,6 +21,7 @@ class SearchResult {
     required this.printing,
     this.localizedName,
     this.priceCents,
+    this.hasPlaceholderImage = false,
   });
 
   factory SearchResult.fromJson(Map<String, dynamic> json) {
@@ -44,6 +45,10 @@ class SearchResult {
         imageUrl: (images as Map?)?['normal'] as String?,
       ),
       localizedName: json['printed_name'] as String?,
+      hasPlaceholderImage: const {
+        'missing',
+        'placeholder',
+      }.contains(json['image_status']),
       priceCents: price == null ? null : parseCents(price),
     );
   }
@@ -55,6 +60,16 @@ class SearchResult {
 
   /// Prezzo di mercato non foil, se disponibile.
   final int? priceCents;
+
+  /// Scryfall non ha la scansione in questa lingua.
+  final bool hasPlaceholderImage;
+
+  /// Completa una stampa tradotta con prezzo e immagine di quella principale.
+  SearchResult completedWith(SearchResult main) => SearchResult(
+    printing: hasPlaceholderImage ? main.printing : printing,
+    localizedName: localizedName,
+    priceCents: priceCents ?? main.priceCents,
+  );
 }
 
 class SearchPageData {
@@ -84,7 +99,47 @@ class ScryfallClient {
   Future<SearchPageData> search(String text) async {
     final english = await searchExact('($text)');
     if (english.results.isNotEmpty) return english;
-    return searchExact('($text) lang:it');
+    return searchItalian(text);
+  }
+
+  Future<SearchPageData> searchItalian(String text) =>
+      searchExact('($text) lang:it');
+
+  static const _collectionLimit = 75;
+
+  /// Scryfall associa i prezzi alla stampa principale, di solito inglese: per
+  /// quelle tradotte li recupera a parte, insieme alle immagini mancanti.
+  Future<List<SearchResult>> complete(List<SearchResult> results) async {
+    bool incomplete(SearchResult r) =>
+        r.localizedName != null &&
+        (r.priceCents == null || r.hasPlaceholderImage);
+
+    final identifiers = [
+      for (final result in results.where(incomplete))
+        {
+          'set': result.printing.setCode,
+          'collector_number': result.printing.collectorNumber,
+        },
+    ];
+    final found = <String, SearchResult>{};
+    for (var i = 0; i < identifiers.length; i += _collectionLimit) {
+      final page = await _load(
+        Uri.https('api.scryfall.com', '/cards/collection'),
+        body: jsonEncode({
+          'identifiers': identifiers.skip(i).take(_collectionLimit).toList(),
+        }),
+      );
+      for (final result in page.results) {
+        found[result.printing.id] = result;
+      }
+    }
+    return [
+      for (final result in results)
+        if (found[result.printing.id] case final main? when incomplete(result))
+          result.completedWith(main)
+        else
+          result,
+    ];
   }
 
   /// Cerca con la sintassi di Scryfall, una voce per ogni stampa cartacea.
@@ -98,8 +153,8 @@ class ScryfallClient {
 
   Future<SearchPageData> loadMore(Uri next) => _load(next);
 
-  Future<SearchPageData> _load(Uri uri) async {
-    final response = await _get(uri);
+  Future<SearchPageData> _load(Uri uri, {String? body}) async {
+    final response = await _send(uri, body);
     // 404: nessun risultato. 400: testo non interpretabile come ricerca.
     if (response.statusCode == 404 || response.statusCode == 400) {
       return const SearchPageData([]);
@@ -126,15 +181,20 @@ class ScryfallClient {
     );
   }
 
-  Future<http.Response> _get(Uri uri) async {
+  Future<http.Response> _send(Uri uri, String? body) async {
     final previous = _turn;
     final done = Completer<void>();
     _turn = done.future;
     await previous;
     try {
-      return await _client
-          .get(uri, headers: _headers)
-          .timeout(const Duration(seconds: 15));
+      final request = body == null
+          ? _client.get(uri, headers: _headers)
+          : _client.post(
+              uri,
+              headers: {..._headers, 'Content-Type': 'application/json'},
+              body: body,
+            );
+      return await request.timeout(const Duration(seconds: 15));
     } on Exception {
       throw const ScryfallException(
         'Connessione non riuscita. Controlla la rete e riprova.',

@@ -91,7 +91,12 @@ class _AddCardPageState extends State<AddCardPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(printing.name, style: AppText.title),
+                            Text(
+                              widget.result.localizedName ?? printing.name,
+                              style: AppText.title,
+                            ),
+                            if (widget.result.localizedName != null)
+                              Text(printing.name, style: AppText.small),
                             const SizedBox(height: 4),
                             Text(
                               '${printing.setName}, '

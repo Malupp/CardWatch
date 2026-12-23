@@ -69,7 +69,7 @@ class _ReviewPageState extends State<ReviewPage> {
       body: printings.isEmpty
           ? const EmptyMessage('Tutte le stampe sono confermate.')
           : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              padding: EdgeInsets.fromLTRB(20, 8, 20, bottomSpace(context)),
               children: [
                 Text(
                   'Per queste carte della vecchia app non so con certezza '

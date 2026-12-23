@@ -48,6 +48,12 @@ jobs:
         with:
           channel: stable
           cache: true
+      # Stessa firma a ogni build, per aggiornare l'app di prova senza
+      # disinstallarla. Non e' la firma dell'app vera.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: preview-keystore-v1
       # App di prova separata: non sostituisce quella installata e non ne vede
       # i dati.
       - run: flutter build apk --debug --target-platform android-arm64

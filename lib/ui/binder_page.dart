@@ -195,7 +195,12 @@ class _BinderPageState extends State<BinderPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     selected == null
-                        ? _TrayHeader(count: tray.length)
+                        ? _TrayHeader(
+                            count: library.unplacedCopies(
+                              gameId: binder.gameId,
+                            ),
+                            empty: tray.isEmpty && slots.isEmpty,
+                          )
                         : _SelectionHeader(
                             card: selected,
                             onUnplace: selected.isPlaced
@@ -241,9 +246,10 @@ class _BinderPageState extends State<BinderPage> {
 }
 
 class _TrayHeader extends StatelessWidget {
-  const _TrayHeader({required this.count});
+  const _TrayHeader({required this.count, required this.empty});
 
   final int count;
+  final bool empty;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
@@ -253,11 +259,17 @@ class _TrayHeader extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          count == 0 ? 'Tutto in ordine' : 'Da sistemare ($count)',
+          empty
+              ? 'Raccoglitore vuoto'
+              : count == 0
+              ? 'Tutto in ordine'
+              : 'Da sistemare ($count)',
           style: AppText.strong.copyWith(fontSize: 16),
         ),
-        const Text(
-          'Tieni premuta una carta per trascinarla',
+        Text(
+          empty
+              ? 'Tocca una tasca per aggiungere una carta'
+              : 'Tieni premuta una carta per trascinarla',
           style: AppText.small,
         ),
       ],

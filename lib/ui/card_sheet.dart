@@ -55,7 +55,7 @@ class _CardSheet extends StatelessWidget {
     );
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      padding: EdgeInsets.fromLTRB(20, 0, 20, bottomSpace(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

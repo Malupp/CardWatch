@@ -169,4 +169,22 @@ void main() {
     expect(find.text('Salva'), findsOneWidget);
     await app.close();
   });
+
+  testWidgets('il pannello resta sopra la barra di sistema', (tester) async {
+    final app = await AppHarness.create(tester);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 144);
+    tester.view.padding = const FakeViewPadding(bottom: 144);
+    final binder = await app.binder('Rare');
+    await app.card('Drago', binderId: binder, slot: 0);
+    await app.start();
+    await app.tap(find.text('Rare'));
+    await app.tap(app.pocket(0));
+    await app.tap(find.text('Dettagli'));
+
+    final bottom = tester
+        .getRect(find.text('Rimuovi dalla raccolta'))
+        .bottom;
+    expect(bottom, lessThan(844 - 48));
+    await app.close();
+  });
 }

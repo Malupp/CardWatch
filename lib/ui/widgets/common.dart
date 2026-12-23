@@ -2,6 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 
+/// Margine in fondo alle liste, che scorrono sotto la barra di sistema.
+double bottomSpace(BuildContext context) =>
+    24 + MediaQuery.viewPaddingOf(context).bottom;
+
 void showMessage(BuildContext context, String text) =>
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()

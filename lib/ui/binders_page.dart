@@ -22,7 +22,7 @@ class BindersPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final library = context.watch<Library>();
-    final unplaced = library.unplaced().length;
+    final unplaced = library.unplacedCopies();
     final review = library.toReview.length;
     // Spazio per nome e conteggio, che crescono con il testo del telefono.
     final captionHeight = 8 + MediaQuery.textScalerOf(context).scale(44);

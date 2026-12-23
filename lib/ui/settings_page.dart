@@ -61,6 +61,7 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Impostazioni')),
     body: ListView(
+      padding: EdgeInsets.only(bottom: bottomSpace(context)),
       children: [
         ListTile(
           leading: const Icon(Icons.save_alt),

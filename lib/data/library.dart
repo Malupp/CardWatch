@@ -58,6 +58,8 @@ class Library extends ChangeNotifier {
   int copiesOf(String printingId) =>
       _copies(cards.where((c) => c.printing.id == printingId));
 
+  int unplacedCopies({String? gameId}) => _copies(unplaced(gameId: gameId));
+
   int get totalCopies => _copies(cards);
 
   static int _copies(Iterable<OwnedCard> cards) =>

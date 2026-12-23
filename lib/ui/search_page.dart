@@ -75,6 +75,7 @@ class _SearchViewState extends State<SearchView> {
   String? _error;
   bool _loading = false;
   String _searched = '';
+  bool _italianOnly = false;
 
   @override
   void initState() {
@@ -109,10 +110,32 @@ class _SearchViewState extends State<SearchView> {
       return;
     }
     final scryfall = context.read<ScryfallClient>();
-    await _run(request, () => scryfall.search(text), (page) {
-      _results = page.results;
-      _searched = text;
-    });
+    final italianOnly = _italianOnly;
+    await _run(
+      request,
+      () => italianOnly ? scryfall.searchItalian(text) : scryfall.search(text),
+      (page) {
+        _results = page.results;
+        _searched = text;
+      },
+    );
+  }
+
+  void _toggleItalian() {
+    setState(() => _italianOnly = !_italianOnly);
+    _search();
+  }
+
+  /// Aggiunge prezzi e immagini mancanti; se fallisce resta l'elenco com'e'.
+  Future<void> _complete(int request) async {
+    final results = _results;
+    try {
+      final completed = await context.read<ScryfallClient>().complete(results);
+      if (!mounted || request != _request || _results != results) return;
+      setState(() => _results = completed);
+    } catch (error) {
+      debugPrint('Prezzi non recuperati: $error');
+    }
   }
 
   Future<void> _loadMore() {
@@ -140,6 +163,7 @@ class _SearchViewState extends State<SearchView> {
         _next = page.next;
         _loading = false;
       });
+      unawaited(_complete(request));
     } catch (error) {
       if (!mounted || request != _request) return;
       setState(() {
@@ -185,10 +209,19 @@ class _SearchViewState extends State<SearchView> {
           onSubmitted: (_) => _search(),
           textInputAction: TextInputAction.search,
           autocorrect: false,
+          autofocus: !widget.showTitle && widget.initialText.isEmpty,
           decoration: const InputDecoration(
             hintText: 'Nome della carta Magic',
             prefixIcon: Icon(Icons.search),
           ),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+        child: AppChip(
+          label: 'Solo nomi italiani',
+          selected: _italianOnly,
+          onTap: _toggleItalian,
         ),
       ),
       SizedBox(
@@ -211,7 +244,7 @@ class _SearchViewState extends State<SearchView> {
     }
     final library = context.watch<Library>();
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, bottomSpace(context)),
       itemCount: _results.length + 1,
       itemBuilder: (context, index) {
         if (index == _results.length) return _footer();

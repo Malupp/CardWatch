@@ -20,7 +20,7 @@ class UnplacedPage extends StatelessWidget {
       body: cards.isEmpty
           ? const EmptyMessage('Tutte le carte sono in un raccoglitore.')
           : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              padding: EdgeInsets.fromLTRB(20, 8, 20, bottomSpace(context)),
               itemCount: cards.length,
               itemBuilder: (context, index) {
                 final card = cards[index];

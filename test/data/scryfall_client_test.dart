@@ -135,4 +135,55 @@ void main() {
     expect(names, containsAll(['user-agent', 'accept']));
     expect(jsonEncode(headers), contains('CardWatch'));
   });
+
+  test('completa le stampe tradotte con prezzo e immagine', () async {
+    late Map<String, dynamic> body;
+    final scryfall = client((request) async {
+      if (request.method == 'POST') {
+        body = jsonDecode(request.body) as Map<String, dynamic>;
+        // In ordine diverso: conta la stampa, non la posizione.
+        return jsonResponse([
+          scryfallCard('Ball Lightning', number: '2', eur: '3.10')
+            ..['image_uris'] = {'normal': 'https://example.test/en.jpg'},
+          scryfallCard('Arc Lightning', eur: '0.20'),
+        ]);
+      }
+      return jsonResponse([
+        scryfallCard('Arc Lightning', printedName: 'Fulmine ad Arco'),
+        scryfallCard(
+          'Ball Lightning',
+          number: '2',
+          printedName: 'Fulmine Globulare',
+        )..['image_status'] = 'placeholder',
+      ]);
+    });
+
+    final page = await scryfall.searchItalian('fulmine');
+    final completed = await scryfall.complete(page.results);
+
+    expect(body['identifiers'], [
+      {'set': 'tst', 'collector_number': '1'},
+      {'set': 'tst', 'collector_number': '2'},
+    ]);
+    expect(completed.map((r) => r.priceCents), [20, 310]);
+    expect(completed.map((r) => r.localizedName), [
+      'Fulmine ad Arco',
+      'Fulmine Globulare',
+    ]);
+    expect(completed.map((r) => r.printing.imageUrl), [
+      'https://example.test/tst-1.jpg',
+      'https://example.test/en.jpg',
+    ]);
+  });
+
+  test('non chiede nulla per i risultati gia completi', () async {
+    var calls = 0;
+    final scryfall = client((_) async {
+      calls++;
+      return jsonResponse([scryfallCard('Uno')]);
+    });
+    final page = await scryfall.search('uno');
+    expect(await scryfall.complete(page.results), page.results);
+    expect(calls, 1);
+  });
 }

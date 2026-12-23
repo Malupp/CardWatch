@@ -65,4 +65,27 @@ void main() {
     expect(find.text('Tutte le stampe sono confermate.'), findsOneWidget);
     await app.close();
   });
+
+  testWidgets('puo cercare solo fra i nomi italiani', (tester) async {
+    final queries = <String>[];
+    final app = await AppHarness.create(tester);
+    await app.start(
+      scryfall: (request) async {
+        if (request.method == 'POST') {
+          return jsonResponse([scryfallCard('Dragon', eur: '2.50')]);
+        }
+        queries.add(request.url.queryParameters['q']!);
+        return jsonResponse([
+          scryfallCard('Dragon', printedName: 'Drago')..remove('image_uris'),
+        ]);
+      },
+    );
+    await app.tap(find.text('Cerca'));
+    await type(app, 'drago');
+    await app.tap(find.text('Solo nomi italiani'));
+
+    expect(queries.last, '(drago) lang:it game:paper');
+    expect(find.text('€ 2,50'), findsOneWidget);
+    await app.close();
+  });
 }
