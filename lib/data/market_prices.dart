@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -17,12 +16,10 @@ class MarketPrices extends ChangeNotifier {
   MarketPrices({
     http.Client? client,
     Future<File> Function()? file,
-    SharedPreferences? preferences,
-    PriceGuide? guide,
+    this._preferences,
+    this._guide,
   }) : _client = client ?? http.Client(),
-       _file = file ?? _defaultFile,
-       _preferences = preferences,
-       _guide = guide;
+       _file = file ?? _defaultFile;
 
   static final _source = Uri.https(
     'downloads.s3.cardmarket.com',
