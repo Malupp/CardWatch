@@ -6,6 +6,8 @@ import '../data/library.dart';
 import '../data/market_prices.dart';
 import '../data/scryfall_client.dart';
 import '../ui/home_shell.dart';
+import 'app_updater.dart';
+import 'auto_backup.dart';
 import 'price_notifications.dart';
 import 'theme.dart';
 
@@ -17,6 +19,8 @@ class CardWatchApp extends StatelessWidget {
     required this.scryfall,
     required this.notifications,
     required this.camera,
+    required this.backup,
+    required this.updater,
   });
 
   final Library library;
@@ -24,6 +28,8 @@ class CardWatchApp extends StatelessWidget {
   final ScryfallClient scryfall;
   final PriceNotifications notifications;
   final CardCamera camera;
+  final AutoBackup backup;
+  final AppUpdater updater;
 
   @override
   Widget build(BuildContext context) => MultiProvider(
@@ -33,6 +39,8 @@ class CardWatchApp extends StatelessWidget {
       Provider.value(value: scryfall),
       Provider.value(value: notifications),
       Provider.value(value: camera),
+      ChangeNotifierProvider.value(value: backup),
+      Provider.value(value: updater),
     ],
     child: MaterialApp(
       title: 'CardWatch',

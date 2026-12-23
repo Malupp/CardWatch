@@ -61,6 +61,18 @@ jobs:
       - run: flutter build apk --debug --target-platform android-arm64
         env:
           CARDWATCH_PREVIEW: "true"
+      # Prova lo script della chiave e la build finale, con una chiave usa e
+      # getta: gli errori si vedono qui e non al momento di pubblicare.
+      - name: Prova la build firmata
+        run: |
+          pwsh tool/crea-chiave.ps1 -Folder "$RUNNER_TEMP/chiave"
+          export CARDWATCH_KEYSTORE_PATH="$RUNNER_TEMP/prova.jks"
+          tail -n 1 "$RUNNER_TEMP/chiave/secrets-github.txt" | base64 -d > "$CARDWATCH_KEYSTORE_PATH"
+          CARDWATCH_KEY_PASSWORD="$(sed -n 2p "$RUNNER_TEMP/chiave/secrets-github.txt")"
+          export CARDWATCH_KEY_PASSWORD
+          flutter build apk --release --target-platform android-arm,android-arm64 --dart-define=CARDWATCH_VERSION=0.0.1
+          ls -l build/app/outputs/flutter-apk/
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | tail -n 1)apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep "CN=CardWatch"
       - uses: actions/upload-artifact@v4
         with:
           name: cardwatch-prova-apk

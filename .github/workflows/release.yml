@@ -1,0 +1,67 @@
+name: Release
+
+# Pubblica un APK firmato quando si invia un tag come v2.0.0.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Controlla versione e novità
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          grep -q "^version: $version+" pubspec.yaml || {
+            echo "::error::Il tag $GITHUB_REF_NAME non corrisponde alla versione in pubspec.yaml"; exit 1; }
+          awk -v title="## $version" '$0 == title {on = 1; next} /^## / {on = 0} on' \
+            CHANGELOG.md > "$RUNNER_TEMP/note.md"
+          grep -q . "$RUNNER_TEMP/note.md" || {
+            echo "::error::Manca la sezione $version in CHANGELOG.md"; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - run: flutter analyze --fatal-infos
+      - run: flutter test
+      - name: Prepara la chiave
+        env:
+          KEYSTORE: ${{ secrets.CARDWATCH_KEYSTORE }}
+        run: |
+          [ -n "$KEYSTORE" ] || {
+            echo "::error::Mancano i Secrets con la chiave: vedi codex/distribution.md"; exit 1; }
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/cardwatch.jks"
+      - name: Crea l'APK
+        env:
+          CARDWATCH_KEYSTORE_PATH: ${{ runner.temp }}/cardwatch.jks
+          CARDWATCH_KEY_PASSWORD: ${{ secrets.CARDWATCH_KEY_PASSWORD }}
+        # Il numero di build deve crescere sempre: lo fornisce GitHub.
+        run: >
+          flutter build apk --release
+          --target-platform android-arm,android-arm64
+          --build-number=$((100 + GITHUB_RUN_NUMBER))
+          --dart-define=CARDWATCH_VERSION=$VERSION
+      - name: Pubblica
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk "CardWatch-$VERSION.apk"
+          gh release create "$GITHUB_REF_NAME" "CardWatch-$VERSION.apk" \
+            --title "CardWatch $VERSION" --notes-file "$RUNNER_TEMP/note.md" --latest
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/cardwatch.jks"

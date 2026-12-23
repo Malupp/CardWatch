@@ -1,6 +1,9 @@
 import 'dart:convert';
 
 import 'package:card_watch/app/app.dart';
+import 'package:card_watch/app/app_updater.dart';
+import 'package:card_watch/app/auto_backup.dart';
+import 'package:card_watch/app/device.dart';
 import 'package:card_watch/app/price_notifications.dart';
 import 'package:card_watch/data/card_camera.dart';
 import 'package:card_watch/data/library.dart';
@@ -31,6 +34,28 @@ class FakeNotifications extends PriceNotifications {
     requests++;
     return true;
   }
+}
+
+/// Registra le richieste ad Android invece di eseguirle.
+class FakeDevice extends Device {
+  final backups = <String>[];
+  final installed = <String>[];
+
+  @override
+  bool get isAndroid => true;
+
+  @override
+  Future<bool> saveBackup(
+    String name,
+    Uint8List content, {
+    required int keep,
+  }) async {
+    backups.add(name);
+    return true;
+  }
+
+  @override
+  Future<void> installApk(String path) async => installed.add(path);
 }
 
 /// Restituisce il testo indicato invece di aprire la fotocamera.
@@ -66,6 +91,7 @@ class AppHarness {
 
   final notifications = FakeNotifications();
   final camera = FakeCamera();
+  final device = FakeDevice();
   final WidgetTester tester;
   final Database db;
   final Library library;
@@ -137,7 +163,11 @@ class AppHarness {
           scryfallCard('Lightning Bolt', eur: '1.25')..remove('image_uris'),
         ]);
 
-  Future<void> start({MockClientHandler? scryfall, PriceGuide? guide}) async {
+  Future<void> start({
+    MockClientHandler? scryfall,
+    PriceGuide? guide,
+    AppUpdater? updater,
+  }) async {
     await tester.pumpWidget(
       CardWatchApp(
         library: library,
@@ -147,6 +177,8 @@ class AppHarness {
         ),
         notifications: notifications,
         camera: camera,
+        backup: AutoBackup(device),
+        updater: updater ?? AppUpdater(device, version: ''),
         scryfall: ScryfallClient(
           minInterval: Duration.zero,
           client: MockClient(

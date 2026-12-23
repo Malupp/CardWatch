@@ -1,81 +1,31 @@
-# Skill: Distribution — APK, IPA, and API Token Handling
+# Distribution
 
-## Building for release
+The app is distributed as a signed APK on GitHub Releases. It uses no API tokens.
 
-### Android APK
-```bash
-flutter build apk --release
-# Output: build/app/outputs/flutter-apk/app-release.apk
-```
+## First time: signing key
 
-For Play Store:
-```bash
-flutter build appbundle --release
-# Output: build/app/outputs/bundle/release/app-release.aab
-```
+Android only accepts an update signed with the same key as the installed app. If the key is lost, users must uninstall, so keep a copy outside GitHub.
 
-### iOS IPA (requires macOS + Xcode)
-```bash
-flutter build ipa --release
-# Output: build/ios/ipa/
-```
+1. Run `tool/crea-chiave.ps1` on your own computer. It writes the key and the two secret values outside the repository.
+2. Store `cardwatch.jks` and its password in a password manager.
+3. On GitHub open Settings > Secrets and variables > Actions and add `CARDWATCH_KEY_PASSWORD` and `CARDWATCH_KEYSTORE`.
+4. Delete `secrets-github.txt`.
 
-For App Store or TestFlight, open `ios/Runner.xcworkspace` in Xcode and use
-the Archive workflow, or use `fastlane` for automation.
+## Every release
 
----
+1. Raise `version` in `pubspec.yaml`, for example `2.1.0+1`. The part after `+` is ignored: the workflow sets it.
+2. Add a `## 2.1.0` section to `CHANGELOG.md`, in Italian: the app shows it to users.
+3. Push the tag: `git tag v2.1.0 && git push origin v2.1.0`.
 
-## The API token problem for public distribution
+`release.yml` checks the version, runs the tests, signs the APK and publishes it.
 
-Currently the CardTrader personal token lives in `.env` and is read at runtime.
-This is fine for personal/dev use but **must not be bundled in a public release**.
+## Updates inside the app
 
-### Option A — Keep it personal (simplest)
-Distribute APK/IPA only to yourself or trusted people.
-The `.env` is never in the repo and is manually placed on each build machine.
-**Suitable for: personal use, friends, closed beta.**
+- `AppUpdater` asks GitHub for the latest release at most once a day and shows a dialog. Preview builds have no `CARDWATCH_VERSION`, so they never check.
+- Before installing, the app saves a backup in `Download/CardWatch`. Updates keep the data anyway.
+- Never lower `AppDatabase.schemaVersion` or publish an older version: Android refuses downgrades.
+- Google Play forbids apps that update themselves. A Play build must drop the updater and `REQUEST_INSTALL_PACKAGES`.
 
-### Option B — User provides their own token (no backend needed)
-Add a settings screen where the user enters their own CardTrader API token.
-Store it in `shared_preferences` (or `flutter_secure_storage` for better security).
+## v1 users
 
-```dart
-// On first launch, show a token setup screen
-// Store with flutter_secure_storage
-await storage.write(key: 'cardtrader_token', value: enteredToken);
-
-// Read everywhere instead of dotenv
-final token = await storage.read(key: 'cardtrader_token');
-```
-
-**Suitable for: public release where each user has their own CardTrader account.**
-
-### Option C — Backend proxy (most robust)
-A small backend receives API requests from the app, attaches the token server-side,
-and forwards them to CardTrader. The token never leaves the server.
-See `backend.md` for implementation details.
-**Suitable for: production app with a shared token or OAuth flow.**
-
----
-
-## Recommended approach for CardWatch
-
-Given that CardTrader requires a personal account and token:
-**Option B** is the right path for a public release.
-Users create a CardTrader account, generate their API token, and paste it in the app settings.
-This also sets up the foundation for Option C (OAuth) later.
-
----
-
-## Platform-specific notes
-
-### Android
-- Min SDK: set in `android/app/build.gradle` — check `workmanager` requirements
-- Background tasks on Android 12+ require exact alarm permissions
-- Workmanager battery optimization: users may need to whitelist the app
-
-### iOS
-- Background execution is heavily restricted by iOS
-- `workmanager` on iOS fires less reliably than on Android — document this in the app UI
-- Push notifications require APNs setup and an Apple Developer account ($99/year)
-- TestFlight is the easiest way to distribute to testers before App Store review
+v1 has another signature, so the release cannot be installed over it, and v1 has no export.

@@ -32,11 +32,24 @@ android {
         }
     }
 
+    // Impostata dalla CI: la chiave non e' nel repository.
+    val releaseKeystore = System.getenv("CARDWATCH_KEYSTORE_PATH")
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("CARDWATCH_KEY_PASSWORD")
+                keyAlias = "cardwatch"
+                keyPassword = System.getenv("CARDWATCH_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Senza chiave resta quella di debug, per `flutter run --release`.
+            signingConfig =
+                signingConfigs.getByName(if (releaseKeystore == null) "debug" else "release")
         }
     }
 }

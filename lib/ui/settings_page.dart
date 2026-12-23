@@ -6,10 +6,13 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../app/app_updater.dart';
+import '../app/auto_backup.dart';
 import '../app/theme.dart';
 import '../data/library.dart';
 import '../data/market_prices.dart';
 import '../domain/money.dart';
+import 'update_dialog.dart';
 import 'widgets/common.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -72,6 +75,23 @@ class SettingsPage extends StatelessWidget {
     }
   }
 
+  Future<void> _checkUpdate(BuildContext context) async {
+    AppRelease? release;
+    String? problem;
+    try {
+      release = await context.read<AppUpdater>().check();
+    } catch (error) {
+      debugPrint('Aggiornamenti non controllati: $error');
+      problem = 'Non riesco a controllare. Riprova più tardi.';
+    }
+    if (!context.mounted) return;
+    if (release != null) {
+      await showUpdateDialog(context, release);
+    } else {
+      showMessage(context, problem ?? "Hai già l'ultima versione");
+    }
+  }
+
   static String _pricesStatus(MarketPrices prices) {
     if (prices.updating) return 'Download in corso';
     final guide = prices.guide;
@@ -129,10 +149,27 @@ class SettingsPage extends StatelessWidget {
           child: Text(
             'Raccoglitori, carte e wishlist sono salvati su questo telefono: '
             'CardWatch non li invia a nessun server. Se cancelli i dati '
-            "dell'app o la disinstalli puoi perderli, quindi salva un backup "
-            'e conservalo altrove.',
+            "dell'app o la disinstalli li ritrovi solo con un backup. "
+            'Conservane uno anche fuori dal telefono.',
             style: AppText.small,
           ),
+        ),
+        Consumer<AutoBackup>(
+          builder: (_, backup, _) => backup.isAvailable
+              ? SwitchListTile(
+                  secondary: const Icon(Icons.history),
+                  title: const Text('Backup automatico'),
+                  subtitle: Text(
+                    'Ogni settimana in Download/CardWatch, da Android 10. '
+                    '${switch (backup.lastDay) {
+                      null => 'Nessuna copia finora',
+                      final day => 'Ultima copia: ${formatDay(day)}',
+                    }}',
+                  ),
+                  value: backup.isEnabled,
+                  onChanged: backup.setEnabled,
+                )
+              : const SizedBox.shrink(),
         ),
         ListTile(
           leading: const Icon(Icons.save_alt),
@@ -146,6 +183,13 @@ class SettingsPage extends StatelessWidget {
           subtitle: const Text('Sostituisce la raccolta attuale'),
           onTap: () => _restore(context),
         ),
+        if (context.read<AppUpdater>().isAvailable)
+          ListTile(
+            leading: const Icon(Icons.system_update_alt),
+            title: const Text('Cerca aggiornamenti'),
+            subtitle: Text('Versione ${context.read<AppUpdater>().version}'),
+            onTap: () => _checkUpdate(context),
+          ),
         ListTile(
           leading: const Icon(Icons.description_outlined),
           title: const Text('Licenze'),
@@ -159,7 +203,9 @@ class SettingsPage extends StatelessWidget {
           child: Text(
             'Dati e immagini Magic sono forniti da Scryfall, i prezzi dal '
             'listino pubblico di Cardmarket. CardWatch non è prodotta né '
-            'approvata da Scryfall, Cardmarket o Wizards of the Coast.',
+            'approvata da Scryfall, Cardmarket o Wizards of the Coast. Alcuni '
+            'materiali sono proprietà di Wizards of the Coast. '
+            '©Wizards of the Coast LLC.',
             style: AppText.small,
           ),
         ),

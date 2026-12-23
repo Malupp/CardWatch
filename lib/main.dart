@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
+import 'app/app_updater.dart';
+import 'app/auto_backup.dart';
+import 'app/device.dart';
 import 'app/price_check.dart';
 import 'app/price_notifications.dart';
 import 'app/theme.dart';
@@ -23,7 +26,12 @@ void main() {
   runApp(const Bootstrap());
 }
 
-typedef _Services = ({Library library, MarketPrices prices});
+typedef _Services = ({
+  Library library,
+  MarketPrices prices,
+  AutoBackup backup,
+  AppUpdater updater,
+});
 
 /// Apre il database e importa i dati della v1 prima di mostrare l'app.
 class Bootstrap extends StatefulWidget {
@@ -61,8 +69,14 @@ class _BootstrapState extends State<Bootstrap> {
       await library.refresh();
       final prices = MarketPrices(preferences: preferences);
       await prices.load();
-      final services = _running = (library: library, prices: prices);
-      unawaited(_afterStart(library));
+      final device = Device();
+      final services = _running = (
+        library: library,
+        prices: prices,
+        backup: AutoBackup(device, preferences: preferences),
+        updater: AppUpdater(device, preferences: preferences),
+      );
+      unawaited(_afterStart(services));
       return services;
     } catch (_) {
       await db.close();
@@ -71,7 +85,9 @@ class _BootstrapState extends State<Bootstrap> {
   }
 
   /// Lavori non essenziali: se falliscono, l'app resta utilizzabile.
-  Future<void> _afterStart(Library library) async {
+  Future<void> _afterStart(_Services services) async {
+    final library = services.library;
+    await services.backup.saveIfDue(library);
     try {
       await schedulePriceCheck(await SharedPreferences.getInstance());
     } catch (error) {
@@ -113,6 +129,8 @@ class _BootstrapState extends State<Bootstrap> {
           notifications: _notifications,
           scryfall: _scryfall,
           camera: CardCamera(),
+          backup: services.backup,
+          updater: services.updater,
         );
       }
       return MaterialApp(

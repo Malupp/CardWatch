@@ -15,10 +15,16 @@ Raccoglitore virtuale per le carte collezionabili che possiedi. Per ora supporta
 - Carte di prova da stampare in formato reale, solo testo
 - PDF di raccolta, raccoglitore, wishlist o singola carta
 - Consultazione offline della raccolta già scaricata
-- Backup e ripristino su file
+- Backup automatico ogni settimana e prima degli aggiornamenti, più backup e ripristino su file
 - Import automatico dei dati della versione 1
 
 Altri giochi arrivano nelle prossime fasi: vedi `codex/progress.md`.
+
+## Installazione
+
+Scarica l'APK dell'ultima versione dalle [Releases](https://github.com/Malupp/CardWatch/releases/latest) e aprilo sul telefono: Android chiede di autorizzare l'installazione da questa fonte. Poi è l'app a proporre gli aggiornamenti. Serve Android 7 o successivo.
+
+CardWatch è un progetto amatoriale e gratuito, non approvato da Wizards of the Coast, Scryfall o Cardmarket.
 
 ## Sviluppo
 

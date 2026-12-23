@@ -132,13 +132,20 @@ class BindersPage extends StatelessWidget {
           ],
         ),
         if (library.binders.isEmpty && library.cards.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Text(
-              'La tua raccolta resta su questo telefono. Per non perderla '
-              'salva ogni tanto un backup dalle impostazioni.',
-              style: AppText.small,
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 8),
+              const Text(
+                'La tua raccolta resta su questo telefono. Per non perderla '
+                'salva ogni tanto un backup dalle impostazioni.',
+                style: AppText.small,
+              ),
+              TextButton(
+                onPressed: () => open(const SettingsPage()),
+                child: const Text('Ho già un backup'),
+              ),
+            ],
           ),
       ],
     );
