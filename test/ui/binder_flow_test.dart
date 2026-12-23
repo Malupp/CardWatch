@@ -142,6 +142,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).last,
     );
+    await tester.ensureVisible(find.text('Elimina raccoglitore'));
+    await app.settle();
     await app.tap(find.text('Elimina raccoglitore'));
     await app.tap(find.text('Elimina'));
 
