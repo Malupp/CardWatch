@@ -26,7 +26,6 @@ void main() {
         'name': 'Raccoglitore $i',
         'format': 'grid3x3',
         'cover': 'black',
-        'position': i,
         'created_at': now,
       });
     }
@@ -34,7 +33,6 @@ void main() {
       'id': 'w',
       'game_id': 'magic',
       'name': 'Desideri',
-      'position': 0,
       'created_at': now,
     });
     for (var i = 0; i < cards; i++) {
@@ -91,9 +89,9 @@ void main() {
         () => app.library.place('c0', 'b1', 5000),
       ),
     );
-    final backup = (await app.run(
+    final backup = await app.run(
       () => timed('esporta backup', app.library.exportBackup),
-    ))!;
+    );
     await app.run(
       () => timed('ripristina backup', () => app.library.restoreBackup(backup)),
     );
