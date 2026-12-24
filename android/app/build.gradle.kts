@@ -47,6 +47,10 @@ android {
 
     buildTypes {
         release {
+            // R8 toglie parti che ML Kit cerca per nome: la scansione
+            // funzionava in debug e falliva nella versione pubblicata.
+            isMinifyEnabled = false
+            isShrinkResources = false
             // Senza chiave resta quella di debug, per `flutter run --release`.
             signingConfig =
                 signingConfigs.getByName(if (releaseKeystore == null) "debug" else "release")
