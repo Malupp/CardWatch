@@ -41,6 +41,10 @@ class CardImage extends StatelessWidget {
   /// Versione leggera, per le miniature degli elenchi.
   final bool small;
 
+  /// Larghezza in punti a cui decodificare le carte nelle tasche: a grandezza
+  /// piena, sedici per pagina rallentano lo sfogliare.
+  static const _pocketPixels = 320;
+
   @override
   Widget build(BuildContext context) {
     final url = small ? printing.smallImageUrl : printing.imageUrl;
@@ -50,7 +54,7 @@ class CardImage extends StatelessWidget {
       child: AspectRatio(
         aspectRatio: cardAspectRatio,
         child: LayoutBuilder(
-          builder: (_, box) => ClipRRect(
+          builder: (context, box) => ClipRRect(
             borderRadius: BorderRadius.circular(cardCornerRadius(box.maxWidth)),
             child: url == null
                 ? fallback
@@ -59,6 +63,14 @@ class CardImage extends StatelessWidget {
                     cacheManager: _cardImageCache,
                     // Riempie la sagoma: nessun filo scuro ai lati.
                     fit: BoxFit.cover,
+                    // Due misure soltanto, o ingrandendosi si ricaricherebbe.
+                    memCacheWidth:
+                        !small &&
+                            box.maxWidth *
+                                    MediaQuery.devicePixelRatioOf(context) <=
+                                _pocketPixels
+                        ? _pocketPixels
+                        : null,
                     placeholder: (_, _) => fallback,
                     errorWidget: (_, _, _) => fallback,
                   ),

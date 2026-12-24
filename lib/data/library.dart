@@ -27,6 +27,8 @@ class Library extends ChangeNotifier {
 
   List<Binder> binders = const [];
   List<OwnedCard> cards = const [];
+  Map<String, OwnedCard> _cardsById = const {};
+  Map<String, Map<int, OwnedCard>> _slots = const {};
   List<Printing> toReview = const [];
   List<Wishlist> wishlists = const [];
   List<WishlistCard> wishlistCards = const [];
@@ -34,6 +36,14 @@ class Library extends ChangeNotifier {
   Future<void> refresh() async {
     binders = await _collection.binders();
     cards = await _collection.allCards();
+    // Le pagine li chiedono a ogni aggiornamento dello schermo.
+    _cardsById = {for (final card in cards) card.id: card};
+    _slots = {};
+    for (final card in cards) {
+      if (card.binderId case final binderId?) {
+        (_slots[binderId] ??= {})[card.slot!] = card;
+      }
+    }
     toReview = await _collection.printingsToReview();
     wishlists = await _wishes.wishlists();
     wishlistCards = await _wishes.cards();
@@ -44,7 +54,7 @@ class Library extends ChangeNotifier {
 
   Binder? binder(String id) => binders.where((b) => b.id == id).firstOrNull;
 
-  OwnedCard? card(String id) => cards.where((c) => c.id == id).firstOrNull;
+  OwnedCard? card(String id) => _cardsById[id];
 
   /// Stampe possedute o desiderate.
   Iterable<Printing> get printings => [
@@ -68,16 +78,13 @@ class Library extends ChangeNotifier {
     ),
   );
 
-  Iterable<OwnedCard> cardsIn(String binderId) =>
-      cards.where((c) => c.binderId == binderId);
+  Iterable<OwnedCard> cardsIn(String binderId) => slotsOf(binderId).values;
 
   Future<List<MarketPoint>> marketHistory([int? cardmarketId]) =>
       cardmarketId == null ? _market.all() : _market.of(cardmarketId);
 
-  Map<int, OwnedCard> slotsOf(String binderId) => {
-    for (final card in cards)
-      if (card.binderId == binderId) card.slot!: card,
-  };
+  /// Carte di un raccoglitore per tasca. Non va modificata.
+  Map<int, OwnedCard> slotsOf(String binderId) => _slots[binderId] ?? const {};
 
   List<OwnedCard> unplaced({String? gameId}) => [
     for (final card in cards)

@@ -10,9 +10,20 @@ class CardFilter {
 
   bool get isEmpty => _wanted.isEmpty;
 
+  /// Le parole di una carta si calcolano una volta sola: con migliaia di carte
+  /// rifarlo a ogni lettera digitata si sente.
+  static final _wordsOf = Expando<List<String>>();
+
   bool matches(OwnedCard card) {
+    final words = _wordsOf[card] ??= _cardWords(card);
+    return _wanted.every(
+      (wanted) => words.any((word) => word.startsWith(wanted)),
+    );
+  }
+
+  static List<String> _cardWords(OwnedCard card) {
     final printing = card.printing;
-    final words = _words(
+    return _words(
       [
         printing.name,
         printing.setName,
@@ -22,9 +33,6 @@ class CardFilter {
         ?cardConditions[card.condition],
         if (card.isFoil) 'foil',
       ].join(' '),
-    );
-    return _wanted.every(
-      (wanted) => words.any((word) => word.startsWith(wanted)),
     );
   }
 
@@ -37,15 +45,19 @@ class CardFilter {
     'ç': 'c', 'ñ': 'n', 'æ': 'ae',
   };
 
+  static final _accented = RegExp('[${_accents.keys.join()}]');
+  static final _apostrophes = RegExp("['’]");
+  static final _separators = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
+
   static List<String> _words(String text) => text
       .toLowerCase()
       .replaceAllMapped(
-        RegExp('[${_accents.keys.join()}]'),
+        _accented,
         (match) => _accents[match[0]]!,
       )
       // "Jace's" si trova anche scrivendo "jaces".
-      .replaceAll(RegExp("['’]"), '')
-      .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
+      .replaceAll(_apostrophes, '')
+      .split(_separators)
       .where((word) => word.isNotEmpty)
       .toList();
 }

@@ -101,7 +101,7 @@ void main() {
     for (final attempt in ['prima', 'seconda']) {
       await timed('filtro, $attempt volta', () async {
         final filter = CardFilter('dragon shiv');
-        expect(app.library.cards.where(filter.matches), isNotEmpty);
+        expect(app.library.cards.where(filter.matches).length, greaterThan(9));
       });
     }
 

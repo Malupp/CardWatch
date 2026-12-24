@@ -131,7 +131,19 @@ class _SearchViewState extends State<SearchView> {
 
   void _onChanged(String _) {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 250), _suggest);
+    _debounce = Timer(const Duration(milliseconds: 180), _suggest);
+    // Intanto restringe i nomi gia' proposti, senza aspettare la rete.
+    final words = _text.text.toLowerCase().split(' ');
+    final narrowed = [
+      for (final suggestion in _suggestions)
+        if (words.every(
+          (suggestion.localizedName ?? suggestion.name).toLowerCase().contains,
+        ))
+          suggestion,
+    ];
+    if (narrowed.isNotEmpty && narrowed.length < _suggestions.length) {
+      setState(() => _suggestions = narrowed);
+    }
   }
 
   void _clear() {
