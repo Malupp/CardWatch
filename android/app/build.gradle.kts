@@ -26,9 +26,12 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
 
+        manifestPlaceholders["appLabel"] = "CardWatch"
+
         // La CI crea un'app di prova che convive con quella installata.
         if (System.getenv("CARDWATCH_PREVIEW") == "true") {
             applicationIdSuffix = ".preview"
+            manifestPlaceholders["appLabel"] = "CardWatch Prova"
         }
     }
 
