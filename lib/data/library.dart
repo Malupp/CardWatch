@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -204,6 +206,10 @@ class Library extends ChangeNotifier {
     return _orRefresh(() => _collection.setQuantity(cardId, quantity));
   }
 
+  /// Per i pulsanti: due tocchi prima che lo schermo si aggiorni si sommano.
+  Future<void> changeQuantity(String cardId, int delta) =>
+      setQuantity(cardId, max(1, card(cardId)!.quantity + delta));
+
   Future<void> place(String cardId, String binderId, int slot) => _changeCards(
     {cardId, ?slotsOf(binderId)[slot]?.id},
     () => _collection.place(cardId, binderId: binderId, slot: slot),
@@ -256,6 +262,11 @@ class Library extends ChangeNotifier {
     notifyListeners();
     return _orRefresh(() => _wishes.setQuantity(cardId, quantity));
   }
+
+  Future<void> changeWishQuantity(String cardId, int delta) => setWishQuantity(
+    cardId,
+    max(1, wishlistCard(cardId)!.quantity + delta),
+  );
 
   Future<void> setWishTarget(String cardId, int? cents) =>
       _change(() => _wishes.setTarget(cardId, cents));

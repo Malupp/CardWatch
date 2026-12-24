@@ -50,16 +50,48 @@ class CardWatchApp extends StatelessWidget {
       locale: const Locale('it'),
       supportedLocales: const [Locale('it')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      // Senza, con i tasti in basso Android mette una fascia chiara.
       builder: (_, child) => AnnotatedRegion(
         value: SystemUiOverlayStyle.light.copyWith(
           statusBarColor: Colors.transparent,
-          systemNavigationBarColor: AppColors.bar,
+          systemNavigationBarColor: Colors.transparent,
+          // Android metterebbe una fascia chiara: la disegna l'app.
+          systemNavigationBarContrastEnforced: false,
           systemNavigationBarIconBrightness: Brightness.light,
         ),
-        child: child!,
+        child: _DarkButtonBar(child!),
       ),
       home: const HomeShell(),
     ),
   );
+}
+
+/// Fascia scura dietro i tasti di Android, sopra le liste che ci scorrono
+/// sotto. Con i gesti lo spazio in basso e' minimo e non serve.
+class _DarkButtonBar extends StatelessWidget {
+  const _DarkButtonBar(this.child);
+
+  static const _gestureHeight = 32;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final height = MediaQuery.viewPaddingOf(context).bottom;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        child,
+        if (height > _gestureHeight)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: height,
+            child: IgnorePointer(
+              child: ColoredBox(color: AppColors.bar.withValues(alpha: 0.85)),
+            ),
+          ),
+      ],
+    );
+  }
 }

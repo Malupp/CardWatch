@@ -132,7 +132,7 @@ class _CardSheet extends StatelessWidget {
               quantity: card.quantity,
               onChanged: (quantity) => guard(
                 context,
-                () => library.setQuantity(cardId, quantity),
+                () => library.changeQuantity(cardId, quantity - card.quantity),
               ),
             ),
           ),

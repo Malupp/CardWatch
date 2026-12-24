@@ -57,7 +57,7 @@ void main() {
     final reading = library.refresh();
     final taps = [
       for (var i = 0; i < 6; i++)
-        library.setQuantity(a, library.card(a)!.quantity + 1),
+        library.changeQuantity(a, 1),
     ];
     expect(library.card(a)!.quantity, 7);
     await Future.wait([reading, ...taps]);

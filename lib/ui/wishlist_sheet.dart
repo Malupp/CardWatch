@@ -104,7 +104,10 @@ class _WishSheet extends StatelessWidget {
                   quantity: card.quantity,
                   onChanged: (quantity) => guard(
                     context,
-                    () => library.setWishQuantity(cardId, quantity),
+                    () => library.changeWishQuantity(
+                      cardId,
+                      quantity - card.quantity,
+                    ),
                   ),
                 ),
               ),
