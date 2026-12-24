@@ -208,6 +208,44 @@ class RoundButton extends StatelessWidget {
   );
 }
 
+/// Durata di un'animazione, nulla se il telefono chiede di ridurle.
+Duration motion(BuildContext context, int milliseconds) =>
+    MediaQuery.disableAnimationsOf(context)
+    ? Duration.zero
+    : Duration(milliseconds: milliseconds);
+
+/// Campo per filtrare le carte possedute, da mettere nella barra in alto.
+class FilterField extends StatelessWidget {
+  const FilterField({
+    super.key,
+    required this.controller,
+    required this.hint,
+    required this.onChanged,
+    this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final ValueChanged<String> onChanged;
+  final ValueChanged<String>? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: controller,
+    autofocus: true,
+    autocorrect: false,
+    textInputAction: TextInputAction.search,
+    style: const TextStyle(fontFamily: 'Barlow', fontSize: 17),
+    decoration: InputDecoration(
+      hintText: hint,
+      prefixIcon: const Icon(Icons.search),
+      isDense: true,
+    ),
+    onChanged: onChanged,
+    onSubmitted: onSubmitted,
+  );
+}
+
 /// Riga gialla per qualcosa che aspetta l'utente.
 class NoticeBar extends StatelessWidget {
   const NoticeBar({

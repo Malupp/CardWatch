@@ -8,6 +8,7 @@ import '../app/theme.dart';
 import '../data/library.dart';
 import '../data/market_prices.dart';
 import '../domain/binder.dart';
+import '../domain/card_filter.dart';
 import '../domain/money.dart';
 import '../domain/owned_card.dart';
 import '../domain/valuation.dart';
@@ -22,24 +23,57 @@ import 'widgets/common.dart';
 
 enum _BinderAction { edit, sale, pdf, playtest }
 
+/// Collega un risultato della ricerca alla sua tasca.
+String foundHeroTag(String cardId) => 'trovata $cardId';
+
 /// Raccoglitore aperto. Le carte si spostano trascinandole (pressione lunga)
 /// oppure toccando prima la carta e poi la tasca.
 class BinderPage extends StatefulWidget {
-  const BinderPage({super.key, required this.binderId});
+  const BinderPage({super.key, required this.binderId, this.foundId});
 
   final String binderId;
+
+  /// Carta cercata: il raccoglitore si apre alla sua pagina e la evidenzia.
+  final String? foundId;
 
   @override
   State<BinderPage> createState() => _BinderPageState();
 }
 
 class _BinderPageState extends State<BinderPage> {
-  final _pages = PageController();
-  int _page = 0;
+  late final PageController _pages;
+  late int _page;
   String? _selectedId;
+
+  /// Carta trovata, evidenziata per qualche istante.
+  late String? _highlightId = widget.foundId;
+  Timer? _highlightTimer;
+
+  final _searchText = TextEditingController();
+  bool _searching = false;
+
+  /// Risultato su cui si e' posizionati.
+  int _match = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final library = context.read<Library>();
+    final slot = library.card(widget.foundId ?? '')?.slot ?? 0;
+    _page = library.binder(widget.binderId)?.format.pageOf(slot) ?? 0;
+    _pages = PageController(initialPage: _page);
+    if (_highlightId != null) {
+      _highlightTimer = Timer(
+        const Duration(milliseconds: 2500),
+        () => setState(() => _highlightId = null),
+      );
+    }
+  }
 
   @override
   void dispose() {
+    _highlightTimer?.cancel();
+    _searchText.dispose();
     _pages.dispose();
     super.dispose();
   }
@@ -115,6 +149,50 @@ class _BinderPageState extends State<BinderPage> {
     _pages.jumpToPage(updated.format.pageOf(firstSlot));
   }
 
+  /// Carte del raccoglitore che corrispondono, nell'ordine delle tasche.
+  /// `null` se non si sta cercando nulla.
+  List<OwnedCard>? _matches(Library library) {
+    final filter = CardFilter(_searchText.text);
+    if (!_searching || filter.isEmpty) return null;
+    return library.cardsIn(widget.binderId).where(filter.matches).toList()
+      ..sort((a, b) => a.slot!.compareTo(b.slot!));
+  }
+
+  void _closeSearch() => setState(() {
+    _searching = false;
+    _searchText.clear();
+  });
+
+  /// Va al risultato [index], ricominciando da capo dopo l'ultimo.
+  void _showMatch(int index) {
+    final library = context.read<Library>();
+    final matches = _matches(library);
+    setState(() {
+      _selectedId = null;
+      _match = matches == null || matches.isEmpty ? 0 : index % matches.length;
+    });
+    if (matches == null || matches.isEmpty) return;
+    _goTo(
+      library.binder(widget.binderId)!.format.pageOf(matches[_match].slot!),
+    );
+  }
+
+  void _goTo(int page) {
+    if (!_pages.hasClients) return;
+    final current = _pages.page!.round();
+    if (page == current) return;
+    // Da lontano si sfoglia solo l'ultima pagina.
+    if ((page - current).abs() > 1) {
+      _pages.jumpToPage(page > current ? page - 1 : page + 1);
+    }
+    final duration = motion(context, 300);
+    if (duration == Duration.zero) {
+      _pages.jumpToPage(page);
+    } else {
+      _pages.animateToPage(page, duration: duration, curve: Curves.easeOut);
+    }
+  }
+
   void _turn(int delta, int pageCount) {
     final target = (_page + delta).clamp(0, pageCount - 1);
     if (target == _page) return;
@@ -140,10 +218,13 @@ class _BinderPageState extends State<BinderPage> {
     // C'e' sempre una pagina vuota in fondo per continuare a riempire.
     final pageCount = lastSlot < 0 ? 1 : binder.format.pageOf(lastSlot) + 2;
     final selected = _selectedId == null ? null : library.card(_selectedId!);
+    final matches = _matches(library);
+    final match = matches == null || matches.isEmpty
+        ? null
+        : matches[min(_match, matches.length - 1)];
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
+    final title = Column(
+          key: const ValueKey('titolo'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(binder.name, overflow: TextOverflow.ellipsis),
@@ -155,9 +236,57 @@ class _BinderPageState extends State<BinderPage> {
               style: AppText.small.copyWith(fontFamily: 'Barlow'),
             ),
           ],
+        );
+
+    return PopScope(
+      canPop: !_searching,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _closeSearch();
+      },
+      child: Scaffold(
+      appBar: AppBar(
+        title: AnimatedSwitcher(
+          duration: motion(context, 220),
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SizeTransition(
+              sizeFactor: animation,
+              axis: Axis.horizontal,
+              alignment: Alignment.centerRight,
+              child: child,
+            ),
+          ),
+          layoutBuilder: (current, previous) => Stack(
+            alignment: Alignment.centerLeft,
+            children: [...previous, ?current],
+          ),
+          child: _searching
+              ? FilterField(
+                  key: const ValueKey('ricerca'),
+                  controller: _searchText,
+                  hint: 'Cerca in ${binder.name}',
+                  onChanged: (_) => _showMatch(0),
+                )
+              : title,
         ),
         toolbarHeight: 12 + MediaQuery.textScalerOf(context).scale(56),
-        actions: [
+        actions: _searching ? [
+          IconButton(
+            icon: const Icon(Icons.close),
+            tooltip: 'Chiudi ricerca',
+            onPressed: _closeSearch,
+          ),
+          const SizedBox(width: 8),
+        ] : [
+          if (slots.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.search),
+              tooltip: 'Cerca nel raccoglitore',
+              onPressed: () => setState(() {
+                _searching = true;
+                _match = 0;
+              }),
+            ),
           RoundButton(
             icon: Icons.add,
             tooltip: 'Aggiungi carta',
@@ -205,6 +334,11 @@ class _BinderPageState extends State<BinderPage> {
                     firstSlot: page * binder.format.slotsPerPage,
                     slots: slots,
                     selectedId: _selectedId,
+                    foundIds: matches == null
+                        ? null
+                        : {for (final card in matches) card.id},
+                    focusedId: match?.id ?? _highlightId,
+                    heroId: widget.foundId,
                     onTap: _tapSlot,
                     onDrop: _place,
                   ),
@@ -246,7 +380,18 @@ class _BinderPageState extends State<BinderPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    selected == null
+                    selected == null && _searching
+                        ? _MatchHeader(
+                            query: _searchText.text,
+                            card: match,
+                            index: match == null ? 0 : matches!.indexOf(match),
+                            count: matches?.length ?? 0,
+                            page: match == null
+                                ? 0
+                                : binder.format.pageOf(match.slot!) + 1,
+                            onShow: _showMatch,
+                          )
+                        : selected == null
                         ? _TrayHeader(
                             count: library.unplacedCopies(
                               gameId: binder.gameId,
@@ -263,7 +408,8 @@ class _BinderPageState extends State<BinderPage> {
                               showCardSheet(context, selected.id);
                             },
                           ),
-                    if (tray.isNotEmpty) ...[
+                    // Con la tastiera aperta lo spazio serve alla pagina.
+                    if (tray.isNotEmpty && !_searching) ...[
                       const SizedBox(height: 8),
                       SizedBox(
                         height: 100,
@@ -295,8 +441,72 @@ class _BinderPageState extends State<BinderPage> {
           ],
         ),
       ),
+      ),
     );
   }
+}
+
+/// Risultato corrente, con i pulsanti per passare agli altri.
+class _MatchHeader extends StatelessWidget {
+  const _MatchHeader({
+    required this.query,
+    required this.card,
+    required this.index,
+    required this.count,
+    required this.page,
+    required this.onShow,
+  });
+
+  final String query;
+  final OwnedCard? card;
+  final int index;
+  final int count;
+  final int page;
+  final ValueChanged<int> onShow;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 48),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                card?.printing.name ??
+                    (query.trim().isEmpty
+                        ? 'Cerca una carta'
+                        : 'Nessuna carta trovata'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.strong.copyWith(fontSize: 16),
+              ),
+              Text(
+                card == null
+                    ? 'Nome in inglese, set, numero, lingua o foil'
+                    : '${index + 1} di $count, pagina $page',
+                style: AppText.small,
+              ),
+            ],
+          ),
+        ),
+        if (count > 1) ...[
+          RoundButton(
+            icon: Icons.keyboard_arrow_up,
+            tooltip: 'Risultato precedente',
+            onPressed: () => onShow(index - 1),
+          ),
+          RoundButton(
+            icon: Icons.keyboard_arrow_down,
+            tooltip: 'Risultato successivo',
+            onPressed: () => onShow(index + 1),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 class _TrayHeader extends StatelessWidget {
@@ -376,6 +586,9 @@ class _PocketGrid extends StatelessWidget {
     required this.firstSlot,
     required this.slots,
     required this.selectedId,
+    required this.foundIds,
+    required this.focusedId,
+    required this.heroId,
     required this.onTap,
     required this.onDrop,
   });
@@ -384,6 +597,13 @@ class _PocketGrid extends StatelessWidget {
   final int firstSlot;
   final Map<int, OwnedCard> slots;
   final String? selectedId;
+
+  /// Carte che corrispondono alla ricerca: le altre si spengono.
+  final Set<String>? foundIds;
+
+  /// Carta in risalto fra quelle trovate.
+  final String? focusedId;
+  final String? heroId;
   final void Function(int slot, OwnedCard? card) onTap;
   final void Function(String cardId, int slot) onDrop;
 
@@ -435,13 +655,25 @@ class _PocketGrid extends StatelessWidget {
     return DragTarget<String>(
       onWillAcceptWithDetails: (details) => details.data != card?.id,
       onAcceptWithDetails: (details) => onDrop(details.data, slot),
-      builder: (_, hovering, _) {
+      builder: (context, hovering, _) {
         if (card != null) {
-          return _DraggableCard(
-            key: ValueKey('tasca $slot'),
-            card: card,
-            selected: card.id == selectedId || hovering.isNotEmpty,
-            onTap: () => onTap(slot, card),
+          final focused = card.id == focusedId;
+          return AnimatedScale(
+            scale: focused ? 1.06 : 1,
+            duration: motion(context, 300),
+            curve: Curves.easeOutBack,
+            child: AnimatedOpacity(
+              opacity: foundIds?.contains(card.id) ?? true ? 1 : 0.18,
+              duration: motion(context, 200),
+              child: _DraggableCard(
+                key: ValueKey('tasca $slot'),
+                card: card,
+                selected:
+                    card.id == selectedId || focused || hovering.isNotEmpty,
+                heroTag: card.id == heroId ? foundHeroTag(card.id) : null,
+                onTap: () => onTap(slot, card),
+              ),
+            ),
           );
         }
         final active = selectedId != null || hovering.isNotEmpty;
@@ -488,15 +720,21 @@ class _DraggableCard extends StatelessWidget {
     required this.card,
     required this.selected,
     required this.onTap,
+    this.heroTag,
   });
 
   final OwnedCard card;
   final bool selected;
   final VoidCallback onTap;
+  final String? heroTag;
 
   @override
   Widget build(BuildContext context) {
-    final image = _CardWithCount(card: card, selected: selected);
+    final image = _CardWithCount(
+      card: card,
+      selected: selected,
+      heroTag: heroTag,
+    );
     return LongPressDraggable<String>(
       data: card.id,
       delay: const Duration(milliseconds: 250),
@@ -521,10 +759,15 @@ class _DraggableCard extends StatelessWidget {
 }
 
 class _CardWithCount extends StatelessWidget {
-  const _CardWithCount({required this.card, required this.selected});
+  const _CardWithCount({
+    required this.card,
+    required this.selected,
+    this.heroTag,
+  });
 
   final OwnedCard card;
   final bool selected;
+  final String? heroTag;
 
   @override
   Widget build(BuildContext context) => AspectRatio(
@@ -534,7 +777,10 @@ class _CardWithCount extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          CardImage(card.printing),
+          switch (heroTag) {
+            null => CardImage(card.printing),
+            final tag => Hero(tag: tag, child: CardImage(card.printing)),
+          },
           if (card.quantity > 1)
             Positioned(
               right: 3,

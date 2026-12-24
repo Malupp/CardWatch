@@ -13,6 +13,7 @@ class CardTile extends StatelessWidget {
     this.detail,
     this.highlightDetail = false,
     this.smallImage = false,
+    this.heroTag,
     this.trailing,
     this.onTap,
   });
@@ -22,12 +23,16 @@ class CardTile extends StatelessWidget {
   final String? detail;
   final bool highlightDetail;
   final bool smallImage;
+
+  /// Anima l'immagine verso la stessa carta della pagina successiva.
+  final String? heroTag;
   final Widget? trailing;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final number = printing.collectorNumber;
+    final image = CardImage(printing, small: smallImage);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
@@ -38,7 +43,13 @@ class CardTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            SizedBox(width: 56, child: CardImage(printing, small: smallImage)),
+            SizedBox(
+              width: 56,
+              child: switch (heroTag) {
+                null => image,
+                final tag => Hero(tag: tag, child: image),
+              },
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

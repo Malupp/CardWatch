@@ -71,6 +71,11 @@ void main() {
     });
     await app.start(guide: guide);
     await shoot('1-home');
+    await app.tap(find.byTooltip('Cerca nella raccolta'));
+    await tester.enterText(find.byType(EditableText), 'di');
+    await app.settle();
+    await shoot('13-cerca-nella-raccolta');
+    await app.tap(find.byType(BackButton));
     await app.tap(find.text('Valore della raccolta'));
     await shoot('9-valore');
     await app.tap(find.text('Simula una vendita'));
@@ -82,6 +87,11 @@ void main() {
     await app.tap(find.byType(BackButton));
     await app.tap(find.text('Rare e mitiche'));
     await shoot('2-raccoglitore');
+    await app.tap(find.byTooltip('Cerca nel raccoglitore'));
+    await tester.enterText(find.byType(EditableText), 'c');
+    await app.settle();
+    await shoot('12-cerca-nel-raccoglitore');
+    await app.tap(find.byTooltip('Chiudi ricerca'));
     await app.tap(app.pocket(0));
     await shoot('3-selezione');
     await app.tap(find.text('Dettagli'));

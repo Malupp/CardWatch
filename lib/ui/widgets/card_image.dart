@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../domain/printing.dart';
+import 'common.dart';
 
 /// Rapporto larghezza/altezza di una carta (63 x 88 mm).
 const cardAspectRatio = 63 / 88;
@@ -79,18 +80,20 @@ class CardOutline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (_, box) => Stack(
+    builder: (context, box) => Stack(
       clipBehavior: Clip.none,
       fit: StackFit.passthrough,
       children: [
         child,
-        if (visible)
-          Positioned.fill(
-            left: -width,
-            top: -width,
-            right: -width,
-            bottom: -width,
-            child: IgnorePointer(
+        Positioned.fill(
+          left: -width,
+          top: -width,
+          right: -width,
+          bottom: -width,
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: visible ? 1 : 0,
+              duration: motion(context, 180),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   border: Border.all(color: AppColors.accent, width: width),
@@ -101,6 +104,7 @@ class CardOutline extends StatelessWidget {
               ),
             ),
           ),
+        ),
       ],
     ),
   );

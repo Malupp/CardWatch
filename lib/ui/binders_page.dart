@@ -9,6 +9,7 @@ import '../domain/money.dart';
 import '../domain/valuation.dart';
 import 'binder_form_page.dart';
 import 'binder_page.dart';
+import 'collection_search_page.dart';
 import 'review_page.dart';
 import 'settings_page.dart';
 import 'unplaced_page.dart';
@@ -58,6 +59,14 @@ class BindersPage extends StatelessWidget {
                 ],
               ),
             ),
+            if (library.cards.isNotEmpty) ...[
+              RoundButton(
+                icon: Icons.search,
+                tooltip: 'Cerca nella raccolta',
+                onPressed: () => open(const CollectionSearchPage()),
+              ),
+              const SizedBox(width: 6),
+            ],
             RoundButton(
               icon: Icons.tune,
               tooltip: 'Impostazioni',

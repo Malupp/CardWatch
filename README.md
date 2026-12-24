@@ -10,6 +10,7 @@ Raccoglitore virtuale per le carte collezionabili che possiedi. Per ora supporta
 - Prezzi giornalieri di Cardmarket: tendenza, medie e offerta minima
 - Valore della raccolta e dei raccoglitori, con andamento nel tempo
 - Wishlist con costo totale e mancante, set interi e avvisi al prezzo obiettivo
+- Ricerca nella raccolta e nel singolo raccoglitore
 - Simulazione di vendita, con commissioni, condizione e carte in blocco regolabili
 - Aggiunta da foto, di una carta o di una pagina intera, letta sul telefono
 - Carte di prova da stampare in formato reale, solo testo
