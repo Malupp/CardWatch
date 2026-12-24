@@ -12,6 +12,7 @@ import '../app/theme.dart';
 import '../data/library.dart';
 import '../data/market_prices.dart';
 import '../domain/money.dart';
+import 'credits_page.dart';
 import 'update_dialog.dart';
 import 'widgets/common.dart';
 
@@ -191,22 +192,12 @@ class SettingsPage extends StatelessWidget {
             onTap: () => _checkUpdate(context),
           ),
         ListTile(
-          leading: const Icon(Icons.description_outlined),
-          title: const Text('Licenze'),
-          onTap: () => showLicensePage(
-            context: context,
-            applicationName: 'CardWatch',
-          ),
-        ),
-        const Padding(
-          padding: EdgeInsets.all(20),
-          child: Text(
-            'Dati e immagini Magic sono forniti da Scryfall, i prezzi dal '
-            'listino pubblico di Cardmarket. CardWatch non è prodotta né '
-            'approvata da Scryfall, Cardmarket o Wizards of the Coast. Alcuni '
-            'materiali sono proprietà di Wizards of the Coast. '
-            '©Wizards of the Coast LLC.',
-            style: AppText.small,
+          leading: const Icon(Icons.favorite_border),
+          title: const Text('Crediti'),
+          subtitle: const Text('Chi ha fatto l\'app, fonti e licenze'),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => const CreditsPage()),
           ),
         ),
       ],
