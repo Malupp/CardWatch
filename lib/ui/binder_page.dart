@@ -14,6 +14,7 @@ import '../domain/owned_card.dart';
 import '../domain/valuation.dart';
 import 'binder_form_page.dart';
 import 'binders_page.dart';
+import 'bulk_delete_page.dart';
 import 'card_sheet.dart';
 import 'export_pdf.dart';
 import 'sale_page.dart';
@@ -21,7 +22,7 @@ import 'search_page.dart';
 import 'widgets/card_image.dart';
 import 'widgets/common.dart';
 
-enum _BinderAction { edit, sale, pdf, playtest }
+enum _BinderAction { edit, sale, pdf, playtest, delete }
 
 /// Collega un risultato della ricerca alla sua tasca.
 String foundHeroTag(String cardId) => 'trovata $cardId';
@@ -126,6 +127,15 @@ class _BinderPageState extends State<BinderPage> {
       (library, prices) => binderReport(binder, library, prices),
     ),
     _BinderAction.playtest => _exportPlaytest(binder),
+    _BinderAction.delete => Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => BulkDeletePage(
+          kind: BulkKind.cards,
+          cardsOf: (library) => library.cardsIn(binder.id),
+        ),
+      ),
+    ),
   };
 
   /// Una copia di ogni carta, nell'ordine delle tasche.
@@ -328,6 +338,10 @@ class _BinderPageState extends State<BinderPage> {
                     PopupMenuItem(
                       value: _BinderAction.playtest,
                       child: Text('Carte di prova'),
+                    ),
+                    PopupMenuItem(
+                      value: _BinderAction.delete,
+                      child: Text('Elimina più carte'),
                     ),
                   ],
                 ],

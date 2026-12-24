@@ -12,6 +12,7 @@ import '../app/theme.dart';
 import '../data/library.dart';
 import '../data/market_prices.dart';
 import '../domain/money.dart';
+import 'bulk_delete_page.dart';
 import 'credits_page.dart';
 import 'update_dialog.dart';
 import 'widgets/common.dart';
@@ -183,6 +184,15 @@ class SettingsPage extends StatelessWidget {
           title: const Text('Ripristina un backup'),
           subtitle: const Text('Sostituisce la raccolta attuale'),
           onTap: () => _restore(context),
+        ),
+        ListTile(
+          leading: const Icon(Icons.delete_sweep_outlined),
+          title: const Text('Elimina più elementi'),
+          subtitle: const Text('Raccoglitori, carte o wishlist insieme'),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => const BulkDeletePage()),
+          ),
         ),
         if (context.read<AppUpdater>().isAvailable)
           ListTile(

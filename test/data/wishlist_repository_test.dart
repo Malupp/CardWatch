@@ -110,7 +110,7 @@ void main() {
 
   test('eliminare la wishlist elimina le sue carte', () async {
     await repository.add(list, printing: card(1), isFoil: false);
-    await repository.delete(list);
+    await repository.delete([list]);
     expect(await repository.cards(), isEmpty);
   });
 

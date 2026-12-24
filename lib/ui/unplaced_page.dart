@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../app/theme.dart';
 import '../data/library.dart';
 import '../domain/card_attributes.dart';
+import 'bulk_delete_page.dart';
 import 'card_sheet.dart';
 import 'widgets/card_tile.dart';
 import 'widgets/common.dart';
@@ -16,7 +17,25 @@ class UnplacedPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final cards = context.watch<Library>().unplaced();
     return Scaffold(
-      appBar: AppBar(title: const Text('Da sistemare')),
+      appBar: AppBar(
+        title: const Text('Da sistemare'),
+        actions: [
+          if (cards.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.checklist),
+              tooltip: 'Elimina più carte',
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => BulkDeletePage(
+                    kind: BulkKind.cards,
+                    cardsOf: (library) => library.unplaced(),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
       body: cards.isEmpty
           ? const EmptyMessage('Tutte le carte sono in un raccoglitore.')
           : ListView.builder(

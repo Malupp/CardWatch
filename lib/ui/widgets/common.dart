@@ -323,9 +323,11 @@ class FilterField extends StatelessWidget {
     required this.hint,
     required this.onChanged,
     this.onSubmitted,
+    this.autofocus = true,
   });
 
   final TextEditingController controller;
+  final bool autofocus;
   final String hint;
   final ValueChanged<String> onChanged;
   final ValueChanged<String>? onSubmitted;
@@ -333,7 +335,7 @@ class FilterField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextField(
     controller: controller,
-    autofocus: true,
+    autofocus: autofocus,
     autocorrect: false,
     textInputAction: TextInputAction.search,
     style: const TextStyle(fontFamily: 'Barlow', fontSize: 17),

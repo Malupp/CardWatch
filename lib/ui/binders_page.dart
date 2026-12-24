@@ -9,6 +9,7 @@ import '../domain/money.dart';
 import '../domain/valuation.dart';
 import 'binder_form_page.dart';
 import 'binder_page.dart';
+import 'bulk_delete_page.dart';
 import 'collection_search_page.dart';
 import 'review_page.dart';
 import 'settings_page.dart';
@@ -137,6 +138,12 @@ class BindersPage extends StatelessWidget {
                   prices.ofCard,
                 ).cents,
                 onTap: () => open(BinderPage(binderId: binder.id)),
+                onLongPress: () => open(
+                  BulkDeletePage(
+                    kind: BulkKind.binders,
+                    selected: {binder.id},
+                  ),
+                ),
               ),
             _NewBinderTile(
               bottomSpace: captionHeight,
@@ -222,16 +229,19 @@ class _BinderTile extends StatelessWidget {
     required this.copies,
     required this.cents,
     required this.onTap,
+    required this.onLongPress,
   });
 
   final Binder binder;
   final int copies;
   final int cents;
   final VoidCallback onTap;
+  final VoidCallback onLongPress;
 
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
+    onLongPress: onLongPress,
     borderRadius: BorderRadius.circular(14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,

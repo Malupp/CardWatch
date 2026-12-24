@@ -43,8 +43,11 @@ FROM wishlist_cards w JOIN printings p ON p.id = w.printing_id''';
     whereArgs: [id],
   );
 
-  Future<void> delete(String id) =>
-      _db.delete('wishlists', where: 'id = ?', whereArgs: [id]);
+  Future<void> delete(Iterable<String> ids) => _db.transaction((txn) async {
+    for (final id in ids) {
+      await txn.delete('wishlists', where: 'id = ?', whereArgs: [id]);
+    }
+  });
 
   /// Aggiunge copie; se la carta c'e' gia' ne aumenta il numero.
   Future<void> add(

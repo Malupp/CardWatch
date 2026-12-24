@@ -8,6 +8,7 @@ import '../domain/money.dart';
 import '../domain/printing.dart';
 import '../domain/wishlist.dart';
 import 'binders_page.dart';
+import 'bulk_delete_page.dart';
 import 'widgets/card_tile.dart';
 import 'widgets/common.dart';
 import 'wishlist_page.dart';
@@ -140,6 +141,15 @@ class _WishlistRow extends StatelessWidget {
         context,
         MaterialPageRoute<void>(
           builder: (_) => WishlistPage(wishlistId: wishlist.id),
+        ),
+      ),
+      onLongPress: () => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => BulkDeletePage(
+            kind: BulkKind.wishlists,
+            selected: {wishlist.id},
+          ),
         ),
       ),
     ),

@@ -150,7 +150,7 @@ void main() {
     final id = await repository.addCard(printing: printing('a'));
     await repository.place(id, binderId: binder, slot: 0);
 
-    await repository.deleteBinder(binder);
+    await repository.deleteBinders([binder]);
 
     expect(await repository.binders(), isEmpty);
     expect((await repository.unplacedCards()).single.id, id);

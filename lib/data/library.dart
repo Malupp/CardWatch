@@ -160,8 +160,13 @@ class Library extends ChangeNotifier {
     () => _collection.updateBinder(id, name: name, format: format, cover: cover),
   );
 
-  Future<void> deleteBinder(String id) =>
-      _change(() => _collection.deleteBinder(id));
+  Future<void> deleteBinder(String id) => deleteBinders({id});
+
+  Future<void> deleteBinders(Set<String> ids, {bool withCards = false}) =>
+      _change(() => _collection.deleteBinders(ids, withCards: withCards));
+
+  Future<void> removeCards(Set<String> ids) =>
+      _change(() => _collection.removeCards(ids));
 
   /// Aggiunge la carta e, se non ha gia' un posto, la mette nel raccoglitore.
   ///
@@ -229,7 +234,10 @@ class Library extends ChangeNotifier {
   Future<void> renameWishlist(String id, String name) =>
       _change(() => _wishes.rename(id, name));
 
-  Future<void> deleteWishlist(String id) => _change(() => _wishes.delete(id));
+  Future<void> deleteWishlist(String id) => deleteWishlists({id});
+
+  Future<void> deleteWishlists(Set<String> ids) =>
+      _change(() => _wishes.delete(ids));
 
   Future<void> addWish(
     String wishlistId, {

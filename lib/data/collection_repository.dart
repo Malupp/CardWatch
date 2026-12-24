@@ -51,16 +51,35 @@ FROM owned_cards o JOIN printings p ON p.id = o.printing_id''';
     if (updated == 0) throw StateError('Raccoglitore inesistente: $binderId');
   }
 
-  /// Elimina il raccoglitore; le sue carte tornano "da sistemare".
-  Future<void> deleteBinder(String binderId) => _db.transaction((txn) async {
-    await txn.update(
-      'owned_cards',
-      {'binder_id': null, 'slot': null},
-      where: 'binder_id = ?',
-      whereArgs: [binderId],
-    );
-    await txn.delete('binders', where: 'id = ?', whereArgs: [binderId]);
+  /// Elimina i raccoglitori. Le carte tornano "da sistemare", oppure con
+  /// [withCards] vengono eliminate anche loro.
+  Future<void> deleteBinders(
+    Iterable<String> binderIds, {
+    bool withCards = false,
+  }) => _db.transaction((txn) async {
+    for (final id in binderIds) {
+      if (withCards) {
+        await txn.delete('owned_cards', where: 'binder_id = ?', whereArgs: [id]);
+      } else {
+        await txn.update(
+          'owned_cards',
+          {'binder_id': null, 'slot': null},
+          where: 'binder_id = ?',
+          whereArgs: [id],
+        );
+      }
+      await txn.delete('binders', where: 'id = ?', whereArgs: [id]);
+    }
   });
+
+  Future<void> removeCards(Iterable<String> cardIds) =>
+      _db.transaction((txn) async {
+        final batch = txn.batch();
+        for (final id in cardIds) {
+          batch.delete('owned_cards', where: 'id = ?', whereArgs: [id]);
+        }
+        await batch.commit(noResult: true);
+      });
 
   Future<List<OwnedCard>> cardsIn(String binderId) async {
     final rows = await _db.rawQuery(
