@@ -5,9 +5,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app/theme.dart';
 import 'widgets/common.dart';
 
-/// Pagina per offrire un caffe' all'autore. Finche' e' vuota il pulsante non
-/// si vede.
-const donationUrl = '';
+/// Pagina per offrire un caffe' all'autore. Se e' vuota il pulsante non si
+/// vede.
+const donationUrl = 'https://paypal.me/warlup94';
 
 /// Chi ha fatto l'app e di chi sono dati, prezzi e immagini.
 class CreditsPage extends StatelessWidget {
