@@ -1,0 +1,20 @@
+name: Raccolta massiva
+
+# Solo quando cambia lo script: scarica 10.000 carte da Scryfall.
+on:
+  push:
+    branches: [v2]
+    paths: [tool/raccolta_massiva.py]
+
+jobs:
+  crea:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tool/raccolta_massiva.py raccolta-massiva.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raccolta-massiva
+          path: raccolta-massiva.json
+          retention-days: 7
