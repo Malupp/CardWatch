@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:card_watch/app/app_updater.dart';
+import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -39,6 +40,18 @@ void main() {
     await app.tap(find.text('Più tardi'));
     expect(find.text('CardWatch 2.1.0'), findsNothing);
     expect(app.library.totalCopies, 1);
+    await app.close();
+  });
+
+  testWidgets('la versione si legge nelle impostazioni', (tester) async {
+    final app = await AppHarness.create(tester);
+    await app.start();
+    await app.tap(find.byTooltip('Impostazioni'));
+    await tester.scrollUntilVisible(
+      find.text('CardWatch, versione di prova'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await app.close();
   });
 }

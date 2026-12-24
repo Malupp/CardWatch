@@ -220,6 +220,17 @@ class SettingsPage extends StatelessWidget {
             MaterialPageRoute<void>(builder: (_) => const CreditsPage()),
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: Text(
+            switch (context.read<AppUpdater>().version) {
+              '' => 'CardWatch, versione di prova',
+              final version => 'CardWatch $version',
+            },
+            textAlign: TextAlign.center,
+            style: AppText.small,
+          ),
+        ),
       ],
     ),
   );
