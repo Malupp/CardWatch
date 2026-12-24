@@ -16,5 +16,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: raccolta-massiva
-          path: raccolta-massiva.json
+          path: |
+            raccolta-massiva.json
+            carta-di-prova.jpg
           retention-days: 7
