@@ -59,7 +59,11 @@ class CardImage extends StatelessWidget {
             child: url == null
                 ? fallback
                 : CachedNetworkImage(
+                    // Cambiando carta non deve restare la figura di prima.
+                    key: ValueKey(url),
                     imageUrl: url,
+                    fadeInDuration: const Duration(milliseconds: 120),
+                    fadeOutDuration: Duration.zero,
                     cacheManager: _cardImageCache,
                     // Riempie la sagoma: nessun filo scuro ai lati.
                     fit: BoxFit.cover,

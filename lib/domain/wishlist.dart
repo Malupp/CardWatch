@@ -47,6 +47,15 @@ class WishlistCard {
   /// Prezzo a cui avvisare, `null` se non serve un avviso.
   final int? targetCents;
 
+  WishlistCard withQuantity(int quantity) => WishlistCard(
+    id: id,
+    wishlistId: wishlistId,
+    printing: printing,
+    isFoil: isFoil,
+    quantity: quantity,
+    targetCents: targetCents,
+  );
+
   bool isTargetReached(CardPrice? price) => switch ((price?.main, targetCents)) {
     (final price?, final target?) => price <= target,
     _ => false,
@@ -80,6 +89,9 @@ class WishlistCost {
 
   /// Copie senza prezzo, escluse dai costi.
   final int unpricedCopies;
+
+  /// Nessuna copia ha un prezzo: un costo di zero sarebbe falso.
+  bool get isUnknown => copies > 0 && unpricedCopies == copies;
 }
 
 /// Copie di [card] ancora da comprare, avendone gia' [owned].

@@ -234,7 +234,8 @@ class _AddCardPageState extends State<AddCardPage> {
                   if (_wanted) ...[
                     LabeledField(
                       label: 'Wishlist',
-                      child: ChoiceRow<String?>(
+                      child: PickerField<String?>(
+                        title: 'Wishlist',
                         options: {
                           for (final wishlist in library.wishlists)
                             if (wishlist.gameId == printing.gameId)
@@ -266,7 +267,8 @@ class _AddCardPageState extends State<AddCardPage> {
                   ] else
                   LabeledField(
                     label: 'Raccoglitore',
-                    child: ChoiceRow<String?>(
+                    child: PickerField<String?>(
+                      title: 'Raccoglitore',
                       options: {...binders, null: 'Scelgo dopo'},
                       selected: _binderId,
                       onSelected: (value) => setState(() => _binderId = value),

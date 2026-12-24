@@ -13,13 +13,7 @@ import 'widgets/price_view.dart';
 
 /// Dettaglio di una carta desiderata: copie, obiettivo, acquisto.
 Future<void> showWishSheet(BuildContext context, String cardId) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      useSafeArea: true,
-      builder: (_) => _WishSheet(cardId),
-    );
+    showPanel(context, _WishSheet(cardId));
 
 /// Chiede il permesso per gli avvisi e, se manca, spiega cosa comporta.
 Future<void> askNotifications(BuildContext context) async {

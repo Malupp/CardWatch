@@ -62,7 +62,7 @@ class _ValuePageState extends State<ValuePage> {
               child: Text(
                 total.missingCopies == 1
                     ? '1 carta senza prezzo, esclusa dal totale'
-                    : '${total.missingCopies} carte senza prezzo, '
+                    : '${formatCount(total.missingCopies)} carte senza prezzo, '
                           'escluse dal totale',
                 style: AppText.small.copyWith(color: AppColors.accent),
               ),

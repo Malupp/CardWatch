@@ -88,6 +88,15 @@ FROM owned_cards o JOIN printings p ON p.id = o.printing_id''';
     return rows.map(OwnedCard.fromRow).toList();
   }
 
+  Future<List<OwnedCard>> cardsWithIds(List<String> ids) async {
+    final marks = List.filled(ids.length, '?').join(', ');
+    final rows = await _db.rawQuery(
+      '$_selectOwned WHERE o.id IN ($marks)',
+      ids,
+    );
+    return rows.map(OwnedCard.fromRow).toList();
+  }
+
   Future<void> setCardmarketIds(Map<String, int> ids) async {
     final batch = _db.batch();
     for (final MapEntry(:key, :value) in ids.entries) {

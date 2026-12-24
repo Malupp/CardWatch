@@ -17,12 +17,13 @@ int? parseCents(String text) {
 
 /// `420` diventa `€ 4,20`.
 String formatCents(int cents) {
-  final whole = '${cents ~/ 100}'.replaceAllMapped(
-    RegExp(r'\B(?=(\d{3})+$)'),
-    (_) => '.',
-  );
-  return '€ $whole,${(cents % 100).toString().padLeft(2, '0')}';
+  final decimals = (cents % 100).toString().padLeft(2, '0');
+  return '€ ${formatCount(cents ~/ 100)},$decimals';
 }
+
+/// `44960` diventa `44.960`.
+String formatCount(int count) =>
+    '$count'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => '.');
 
 /// `2026-12-22` diventa `22/12/2026`.
 String formatDay(String day) => day.split('-').reversed.join('/');

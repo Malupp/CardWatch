@@ -19,6 +19,37 @@ Future<void> showNotice(BuildContext context, String text) => showDialog<void>(
   ),
 );
 
+/// Pannello che sale dal basso.
+Future<void> showPanel(BuildContext context, Widget panel) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => _InertWhileOpening(panel),
+    );
+
+/// Il secondo tocco di un doppio tocco cadrebbe su un comando del pannello che
+/// sta ancora salendo.
+class _InertWhileOpening extends StatelessWidget {
+  const _InertWhileOpening(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final opening = ModalRoute.of(context)!.animation!;
+    return AnimatedBuilder(
+      animation: opening,
+      builder: (_, child) => AbsorbPointer(
+        absorbing: opening.status == AnimationStatus.forward,
+        child: child,
+      ),
+      child: child,
+    );
+  }
+}
+
 /// Avvisa in fondo alla pagina o, da un pannello che la coprirebbe, con un
 /// dialogo.
 void showMessage(BuildContext context, String text) {
@@ -116,6 +147,76 @@ class ChoiceRow<T> extends StatelessWidget {
     ],
   );
 }
+
+/// Come [ChoiceRow], ma le opzioni possono essere molte: oltre un certo numero
+/// si scelgono da un elenco.
+class PickerField<T> extends StatelessWidget {
+  const PickerField({
+    super.key,
+    required this.title,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  static const _maxChips = 6;
+
+  final String title;
+  final Map<T, String> options;
+  final T selected;
+  final ValueChanged<T> onSelected;
+
+  Future<void> _pick(BuildContext context) async {
+    final picked = await pickOption(
+      context,
+      title: title,
+      options: options,
+      selected: selected,
+    );
+    if (picked != null) onSelected(picked.value);
+  }
+
+  @override
+  Widget build(BuildContext context) => options.length <= _maxChips
+      ? ChoiceRow(options: options, selected: selected, onSelected: onSelected)
+      : OutlinedButton.icon(
+          onPressed: () => _pick(context),
+          icon: const Icon(Icons.expand_more),
+          iconAlignment: IconAlignment.end,
+          label: Text(
+            options[selected] ?? title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        );
+}
+
+/// Restituisce `null` se l'elenco viene chiuso senza scegliere.
+Future<({T value})?> pickOption<T>(
+  BuildContext context, {
+  required String title,
+  required Map<T, String> options,
+  T? selected,
+}) => showDialog<({T value})>(
+  context: context,
+  builder: (context) => SimpleDialog(
+    title: Text(title),
+    children: [
+      for (final MapEntry(:key, :value) in options.entries)
+        SimpleDialogOption(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13),
+          onPressed: () => Navigator.pop(context, (value: key)),
+          child: Text(
+            value,
+            style: TextStyle(
+              fontSize: 17,
+              color: key == selected ? AppColors.accent : AppColors.text,
+            ),
+          ),
+        ),
+    ],
+  ),
+);
 
 class AppChip extends StatelessWidget {
   const AppChip({

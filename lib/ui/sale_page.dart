@@ -87,7 +87,8 @@ class _SalePageState extends State<SalePage> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ChoiceRow(
+              PickerField(
+                title: 'Carte da vendere',
                 options: {
                   _everything: 'Tutta la raccolta',
                   if (library.unplaced().isNotEmpty) _unplaced: 'Da sistemare',
@@ -100,7 +101,9 @@ class _SalePageState extends State<SalePage> {
               Text(formatCents(sale.netCents), style: AppText.display),
               Text(
                 sale.copies == 0
-                    ? 'Nessuna carta da vendere'
+                    ? sale.unpricedCopies > 0
+                          ? 'Nessuna carta con un prezzo'
+                          : 'Nessuna carta da vendere'
                     : 'Ricavo stimato per '
                           '${countLabel(sale.copies, 'carta', 'carte')}',
                 style: AppText.small.copyWith(fontSize: 15),

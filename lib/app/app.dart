@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -46,6 +47,18 @@ class CardWatchApp extends StatelessWidget {
       title: 'CardWatch',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
+      locale: const Locale('it'),
+      supportedLocales: const [Locale('it')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      // Senza, con i tasti in basso Android mette una fascia chiara.
+      builder: (_, child) => AnnotatedRegion(
+        value: SystemUiOverlayStyle.light.copyWith(
+          statusBarColor: Colors.transparent,
+          systemNavigationBarColor: AppColors.bar,
+          systemNavigationBarIconBrightness: Brightness.light,
+        ),
+        child: child!,
+      ),
       home: const HomeShell(),
     ),
   );

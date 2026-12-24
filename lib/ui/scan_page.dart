@@ -264,7 +264,8 @@ class _ScanPageState extends State<ScanPage> {
                 const SizedBox(height: 16),
                 LabeledField(
                   label: 'Raccoglitore',
-                  child: ChoiceRow<String?>(
+                  child: PickerField<String?>(
+                    title: 'Raccoglitore',
                     options: {...binders, null: 'Scelgo dopo'},
                     selected: _binderId,
                     onSelected: (value) => setState(() => _binderId = value),

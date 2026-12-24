@@ -127,12 +127,15 @@ class _WishlistRow extends StatelessWidget {
         WishlistCost(copies: 0) => 'Vuota',
         WishlistCost(missingCopies: 0) => 'Completa',
         _ =>
-          'Ne mancano ${cost.missingCopies} su '
+          'Ne mancano ${formatCount(cost.missingCopies)} su '
               '${countLabel(cost.copies, 'carta', 'carte')}',
       }),
       trailing: cost.missingCopies == 0
           ? null
-          : Text(formatCents(cost.missingCents), style: AppText.strong),
+          : Text(
+              cost.isUnknown ? 'n.d.' : formatCents(cost.missingCents),
+              style: AppText.strong,
+            ),
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute<void>(

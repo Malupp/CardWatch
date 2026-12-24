@@ -60,6 +60,60 @@ void main() {
     await app.close();
   });
 
+  testWidgets('un doppio tocco su Dettagli non sposta la carta', (
+    tester,
+  ) async {
+    final app = await AppHarness.create(tester);
+    final rare = await app.binder('Rare');
+    for (var i = 0; i < 9; i++) {
+      await app.binder('Altro $i');
+    }
+    await app.card('Drago', binderId: rare, slot: 0);
+    await app.start();
+    await app.tap(find.text('Rare'));
+    await app.tap(app.pocket(0));
+
+    final where = tester.getCenter(find.text('Dettagli'));
+    await tester.tapAt(where);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tapAt(where);
+    await app.settle();
+    expect(app.slots(rare), {0: 'Drago'});
+
+    await app.tap(find.text('Sposta in un altro raccoglitore'));
+    await app.tap(find.text('Altro 0').last);
+    expect(app.slots(rare), isEmpty);
+    expect(find.text('Altro 0, pagina 1'), findsOneWidget);
+    await app.close();
+  });
+
+  testWidgets('va a una pagina e conta i tocchi rapidi sulla freccia', (
+    tester,
+  ) async {
+    final app = await AppHarness.create(tester);
+    final binder = await app.binder('Rare');
+    await app.card('Drago', binderId: binder, slot: 90);
+    await app.start();
+    await app.tap(find.text('Rare'));
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.byTooltip('Pagina successiva'));
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    await app.settle();
+    expect(find.textContaining('Pagina 5 di'), findsOneWidget);
+
+    await app.tap(find.textContaining('Pagina 5 di'));
+    await tester.enterText(find.byType(EditableText), '99');
+    await app.tap(find.text('Vai'));
+    expect(find.textContaining('Scrivi un numero'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), '11');
+    await app.tap(find.text('Vai'));
+    expect(find.textContaining('Pagina 11 di'), findsOneWidget);
+    expect(app.pocket(90), findsOneWidget);
+    await app.close();
+  });
+
   testWidgets('trascinando sulla freccia si cambia pagina', (tester) async {
     final app = await AppHarness.create(tester);
     final binder = await app.binder('Rare');

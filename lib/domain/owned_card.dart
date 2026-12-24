@@ -39,4 +39,15 @@ class OwnedCard {
   final int? slot;
 
   bool get isPlaced => binderId != null;
+
+  OwnedCard withQuantity(int quantity) => OwnedCard(
+    id: id,
+    printing: printing,
+    quantity: quantity,
+    isFoil: isFoil,
+    language: language,
+    condition: condition,
+    binderId: binderId,
+    slot: slot,
+  );
 }

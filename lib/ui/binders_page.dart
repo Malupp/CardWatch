@@ -19,7 +19,7 @@ import 'widgets/common.dart';
 import 'wishlists_page.dart';
 
 String countLabel(int count, String one, String many) =>
-    '$count ${count == 1 ? one : many}';
+    '${formatCount(count)} ${count == 1 ? one : many}';
 
 /// Home: tutti i raccoglitori.
 class BindersPage extends StatelessWidget {

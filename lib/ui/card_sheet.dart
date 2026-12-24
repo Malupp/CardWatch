@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../app/theme.dart';
 import '../data/library.dart';
 import '../data/market_prices.dart';
+import '../domain/binder.dart';
 import '../domain/card_attributes.dart';
 import '../domain/money.dart';
 import 'export_pdf.dart';
@@ -13,13 +14,7 @@ import 'widgets/price_view.dart';
 
 /// Dettaglio di una carta posseduta: copie, posizione, rimozione.
 Future<void> showCardSheet(BuildContext context, String cardId) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      useSafeArea: true,
-      builder: (_) => _CardSheet(cardId),
-    );
+    showPanel(context, _CardSheet(cardId));
 
 class _CardSheet extends StatelessWidget {
   const _CardSheet(this.cardId);
@@ -38,6 +33,27 @@ class _CardSheet extends StatelessWidget {
     if (await guard(context, () => library.setQuantity(cardId, 0))) {
       navigator.pop();
     }
+  }
+
+  Future<void> _move(
+    BuildContext context,
+    Library library,
+    Iterable<Binder> binders,
+  ) async {
+    final picked = await pickOption(
+      context,
+      title: 'Sposta nella prima tasca libera di',
+      options: {for (final binder in binders) binder.id: binder.name},
+    );
+    if (picked == null || !context.mounted) return;
+    await guard(
+      context,
+      () => library.place(
+        cardId,
+        picked.value,
+        library.firstFreeSlot(picked.value),
+      ),
+    );
   }
 
   @override
@@ -120,32 +136,17 @@ class _CardSheet extends StatelessWidget {
               ),
             ),
           ),
-          if (others.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            LabeledField(
-              label: 'Sposta nella prima tasca libera di',
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final binder in others)
-                    AppChip(
-                      label: binder.name,
-                      selected: false,
-                      onTap: () => guard(
-                        context,
-                        () => library.place(
-                          cardId,
-                          binder.id,
-                          library.firstFreeSlot(binder.id),
-                        ),
-                      ),
-                    ),
-                ],
+          const SizedBox(height: 16),
+          if (others.isNotEmpty)
+            TextButton.icon(
+              onPressed: () => _move(context, library, others),
+              icon: const Icon(Icons.drive_file_move_outlined),
+              label: Text(
+                current == null
+                    ? 'Metti in un raccoglitore'
+                    : 'Sposta in un altro raccoglitore',
               ),
             ),
-          ],
-          const SizedBox(height: 16),
           TextButton.icon(
             onPressed: () => exportWith(
               context,

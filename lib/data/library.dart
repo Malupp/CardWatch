@@ -29,25 +29,46 @@ class Library extends ChangeNotifier {
   List<OwnedCard> cards = const [];
   Map<String, OwnedCard> _cardsById = const {};
   Map<String, Map<int, OwnedCard>> _slots = const {};
+
+  /// Copie possedute per stampa e finitura.
+  Map<(String, bool), int> _owned = const {};
+
+  /// Cresce a ogni modifica fatta senza rileggere tutto il database.
+  int _revision = 0;
   List<Printing> toReview = const [];
   List<Wishlist> wishlists = const [];
   List<WishlistCard> wishlistCards = const [];
 
   Future<void> refresh() async {
-    binders = await _collection.binders();
-    cards = await _collection.allCards();
-    // Le pagine li chiedono a ogni aggiornamento dello schermo.
-    _cardsById = {for (final card in cards) card.id: card};
+    int revision;
+    do {
+      revision = _revision;
+      binders = await _collection.binders();
+      _setCards(await _collection.allCards());
+      toReview = await _collection.printingsToReview();
+      wishlists = await _wishes.wishlists();
+      wishlistCards = await _wishes.cards();
+      // Una modifica arrivata durante la lettura potrebbe mancare.
+    } while (revision != _revision);
+    notifyListeners();
+  }
+
+  /// Le pagine chiedono questi indici a ogni aggiornamento dello schermo.
+  void _setCards(List<OwnedCard> value) {
+    cards = value;
+    _cardsById = {for (final card in value) card.id: card};
     _slots = {};
-    for (final card in cards) {
+    _owned = {};
+    for (final card in value) {
       if (card.binderId case final binderId?) {
         (_slots[binderId] ??= {})[card.slot!] = card;
       }
+      _owned.update(
+        (card.printing.id, card.isFoil),
+        (copies) => copies + card.quantity,
+        ifAbsent: () => card.quantity,
+      );
     }
-    toReview = await _collection.printingsToReview();
-    wishlists = await _wishes.wishlists();
-    wishlistCards = await _wishes.cards();
-    notifyListeners();
   }
 
   // --- Letture ---
@@ -72,11 +93,8 @@ class Library extends ChangeNotifier {
       wishlistCards.where((c) => c.wishlistId == wishlistId);
 
   /// Copie possedute della stessa stampa e finitura.
-  int ownedOf(WishlistCard wish) => _copies(
-    cards.where(
-      (c) => c.printing.id == wish.printing.id && c.isFoil == wish.isFoil,
-    ),
-  );
+  int ownedOf(WishlistCard wish) =>
+      _owned[(wish.printing.id, wish.isFoil)] ?? 0;
 
   Iterable<OwnedCard> cardsIn(String binderId) => slotsOf(binderId).values;
 
@@ -96,7 +114,7 @@ class Library extends ChangeNotifier {
       _copies(cardsIn(binderId));
 
   int copiesOf(String printingId) =>
-      _copies(cards.where((c) => c.printing.id == printingId));
+      (_owned[(printingId, false)] ?? 0) + (_owned[(printingId, true)] ?? 0);
 
   int unplacedCopies({String? gameId}) => _copies(unplaced(gameId: gameId));
 
@@ -171,14 +189,28 @@ class Library extends ChangeNotifier {
     return card(id)!;
   }
 
-  Future<void> setQuantity(String cardId, int quantity) =>
-      _change(() => _collection.setQuantity(cardId, quantity));
+  /// Il numero cambia subito, prima del database: altrimenti tocchi ravvicinati
+  /// partirebbero tutti dallo stesso valore e ne resterebbe uno solo.
+  Future<void> setQuantity(String cardId, int quantity) {
+    if (quantity < 1) {
+      return _change(() => _collection.setQuantity(cardId, quantity));
+    }
+    _revision++;
+    _setCards([
+      for (final card in cards)
+        card.id == cardId ? card.withQuantity(quantity) : card,
+    ]);
+    notifyListeners();
+    return _orRefresh(() => _collection.setQuantity(cardId, quantity));
+  }
 
-  Future<void> place(String cardId, String binderId, int slot) =>
-      _change(() => _collection.place(cardId, binderId: binderId, slot: slot));
+  Future<void> place(String cardId, String binderId, int slot) => _changeCards(
+    {cardId, ?slotsOf(binderId)[slot]?.id},
+    () => _collection.place(cardId, binderId: binderId, slot: slot),
+  );
 
   Future<void> unplace(String cardId) =>
-      _change(() => _collection.unplace(cardId));
+      _changeCards({cardId}, () => _collection.unplace(cardId));
 
   Future<void> replacePrinting(String oldId, Printing replacement) =>
       _change(() => _collection.replacePrinting(oldId, replacement));
@@ -214,8 +246,16 @@ class Library extends ChangeNotifier {
     Iterable<({Printing printing, bool isFoil})> cards,
   ) => _change(() => _wishes.addAll(wishlistId, cards));
 
-  Future<void> setWishQuantity(String cardId, int quantity) =>
-      _change(() => _wishes.setQuantity(cardId, quantity));
+  /// Come [setQuantity], il numero cambia subito.
+  Future<void> setWishQuantity(String cardId, int quantity) {
+    _revision++;
+    wishlistCards = [
+      for (final card in wishlistCards)
+        card.id == cardId ? card.withQuantity(quantity) : card,
+    ];
+    notifyListeners();
+    return _orRefresh(() => _wishes.setQuantity(cardId, quantity));
+  }
 
   Future<void> setWishTarget(String cardId, int? cents) =>
       _change(() => _wishes.setTarget(cardId, cents));
@@ -237,6 +277,31 @@ class Library extends ChangeNotifier {
 
   Future<void> restoreBackup(String text) =>
       _change(() => _backup.restore(text));
+
+  /// Rilegge solo le carte [ids]: con una raccolta grande rileggerla tutta a
+  /// ogni spostamento si nota.
+  Future<void> _changeCards(
+    Set<String> ids,
+    Future<void> Function() action,
+  ) async {
+    await action();
+    final changed = {
+      for (final card in await _collection.cardsWithIds([...ids])) card.id: card,
+    };
+    _revision++;
+    _setCards([for (final card in cards) changed[card.id] ?? card]);
+    notifyListeners();
+  }
+
+  /// Se il salvataggio fallisce torna a mostrare i dati veri.
+  Future<void> _orRefresh(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (_) {
+      await refresh();
+      rethrow;
+    }
+  }
 
   Future<T> _change<T>(Future<T> Function() action) async {
     final result = await action();

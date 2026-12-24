@@ -89,6 +89,9 @@ void main() {
         () => app.library.place('c0', 'b1', 5000),
       ),
     );
+    await app.run(
+      () => timed('una copia in piu', () => app.library.setQuantity('c0', 9)),
+    );
     final backup = await app.run(
       () => timed('esporta backup', app.library.exportBackup),
     );

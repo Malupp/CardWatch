@@ -52,6 +52,36 @@ void main() {
     expect(library.card(a)!.quantity, 2);
   });
 
+  test('conta tutti i tocchi ravvicinati', () async {
+    final a = await add('a', to: binder);
+    final reading = library.refresh();
+    final taps = [
+      for (var i = 0; i < 6; i++)
+        library.setQuantity(a, library.card(a)!.quantity + 1),
+    ];
+    expect(library.card(a)!.quantity, 7);
+    await Future.wait([reading, ...taps]);
+    expect(library.card(a)!.quantity, 7);
+    await library.refresh();
+    expect(library.card(a)!.quantity, 7);
+  });
+
+  test('uno scambio aggiorna entrambe le carte senza rileggere tutto', () async {
+    final a = await add('a', to: binder, slot: 0);
+    final b = await add('b', to: binder, slot: 3);
+    final other = await add('c');
+    final untouched = library.card(other);
+    await library.place(a, binder, 3);
+    Map<int, String> slots() =>
+        library.slotsOf(binder).map((k, v) => MapEntry(k, v.id));
+    expect(slots(), {0: b, 3: a});
+    expect(library.card(other), same(untouched));
+    await library.unplace(a);
+    expect(slots(), {0: b});
+    await library.refresh();
+    expect(slots(), {0: b});
+  });
+
   test('conta le copie, non le voci', () async {
     await add('a', quantity: 3, to: binder);
     await add('b', quantity: 2);

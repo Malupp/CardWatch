@@ -43,6 +43,9 @@ class BinderPage extends StatefulWidget {
 class _BinderPageState extends State<BinderPage> {
   late final PageController _pages;
   late int _page;
+
+  /// Pagina verso cui si sta girando.
+  int? _turningTo;
   String? _selectedId;
 
   /// Carta trovata, evidenziata per qualche istante.
@@ -193,14 +196,26 @@ class _BinderPageState extends State<BinderPage> {
     }
   }
 
-  void _turn(int delta, int pageCount) {
-    final target = (_page + delta).clamp(0, pageCount - 1);
-    if (target == _page) return;
-    _pages.animateToPage(
+  Future<void> _choosePage(int pageCount) async {
+    final page = await showDialog<int>(
+      context: context,
+      builder: (_) => _PageDialog(pageCount),
+    );
+    if (page != null && mounted) _goTo(page);
+  }
+
+  Future<void> _turn(int delta, int pageCount) async {
+    // Tocchi ravvicinati si sommano, anche se la pagina sta ancora girando.
+    final from = _turningTo ?? _page;
+    final target = (from + delta).clamp(0, pageCount - 1);
+    if (target == from) return;
+    _turningTo = target;
+    await _pages.animateToPage(
       target,
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeOut,
     );
+    if (_turningTo == target) _turningTo = null;
   }
 
   @override
@@ -328,6 +343,8 @@ class _BinderPageState extends State<BinderPage> {
                   color: AppColors.page,
                   child: PageView.builder(
                     controller: _pages,
+                    // Prepara le pagine vicine: girando sono gia' pronte.
+                    allowImplicitScrolling: true,
                     itemCount: pageCount,
                     onPageChanged: (page) => setState(() => _page = page),
                     itemBuilder: (_, page) => _PocketGrid(
@@ -357,9 +374,21 @@ class _BinderPageState extends State<BinderPage> {
                       enabled: _page > 0,
                       onTurn: () => _turn(-1, pageCount),
                     ),
-                    Text(
-                      'Pagina ${min(_page, pageCount - 1) + 1} di $pageCount',
-                      style: AppText.strong.copyWith(fontSize: 16),
+                    Flexible(
+                      child: TextButton(
+                        onPressed: () => _choosePage(pageCount),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.text,
+                          textStyle: AppText.strong.copyWith(
+                            fontFamily: 'Barlow',
+                            fontSize: 16,
+                          ),
+                        ),
+                        child: Text(
+                          'Pagina ${min(_page, pageCount - 1) + 1} '
+                          'di $pageCount',
+                        ),
+                      ),
                     ),
                     _TurnButton(
                       icon: Icons.chevron_right,
@@ -860,5 +889,57 @@ class _TurnButtonState extends State<_TurnButton> {
         onPressed: widget.enabled ? widget.onTurn : null,
       );
     },
+  );
+}
+
+/// Chiede a quale pagina andare. Restituisce l'indice, che parte da zero.
+class _PageDialog extends StatefulWidget {
+  const _PageDialog(this.pageCount);
+
+  final int pageCount;
+
+  @override
+  State<_PageDialog> createState() => _PageDialogState();
+}
+
+class _PageDialogState extends State<_PageDialog> {
+  final _text = TextEditingController();
+  bool _invalid = false;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final page = int.tryParse(_text.text.trim());
+    if (page == null || page < 1 || page > widget.pageCount) {
+      setState(() => _invalid = true);
+      return;
+    }
+    Navigator.pop(context, page - 1);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Vai alla pagina'),
+    content: TextField(
+      controller: _text,
+      autofocus: true,
+      keyboardType: TextInputType.number,
+      decoration: InputDecoration(
+        hintText: 'Da 1 a ${widget.pageCount}',
+        errorText: _invalid ? 'Scrivi un numero da 1 a ${widget.pageCount}' : null,
+      ),
+      onSubmitted: (_) => _submit(),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Annulla'),
+      ),
+      TextButton(onPressed: _submit, child: const Text('Vai')),
+    ],
   );
 }

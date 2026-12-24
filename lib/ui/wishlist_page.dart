@@ -180,24 +180,30 @@ class _CostPanel extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(formatCents(cost.missingCents), style: AppText.display),
+      Text(
+        cost.isUnknown ? 'n.d.' : formatCents(cost.missingCents),
+        style: AppText.display,
+      ),
       Text(
         cost.missingCopies == 0
             ? 'Hai tutte le carte'
-            : 'Per le ${cost.missingCopies} copie che ti mancano',
+            : 'Per le ${formatCount(cost.missingCopies)} copie che ti mancano',
         style: AppText.small.copyWith(fontSize: 15),
       ),
       const SizedBox(height: 4),
       Text(
-        'Costo totale ${formatCents(cost.totalCents)} per '
-        '${cost.copies} copie. Tendenza Cardmarket, spedizione esclusa.',
+        cost.isUnknown
+            ? '${formatCount(cost.copies)} copie in tutto.'
+            : 'Costo totale ${formatCents(cost.totalCents)} per '
+                  '${formatCount(cost.copies)} copie. Tendenza Cardmarket, '
+                  'spedizione esclusa.',
         style: AppText.small,
       ),
       if (cost.unpricedCopies > 0)
         Text(
           cost.unpricedCopies == 1
               ? '1 copia senza prezzo, esclusa dai costi'
-              : '${cost.unpricedCopies} copie senza prezzo, '
+              : '${formatCount(cost.unpricedCopies)} copie senza prezzo, '
                     'escluse dai costi',
           style: AppText.small.copyWith(color: AppColors.accent),
         ),
