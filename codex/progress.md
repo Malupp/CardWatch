@@ -18,8 +18,8 @@ Virtual binder for owned cards plus price tracking, for any TCG. Black and yello
 | 3a. Prices and value | Done | Cardmarket daily price guide, collection value and history, two-step search. Tried on a phone; history chart needs a second day of prices. |
 | 3b. Wishlists | In progress | Several wishlists with total and missing cost, whole sets, target price, background check and notifications (Android only). Tried on a phone except notifications. |
 | 3c. Sale simulation and PDF | In progress | Adjustable discounts, fees and bulk price; PDF of a binder, a wishlist, the collection or one card. Sale and wishlist PDF tried on a phone; PDF layout to be reviewed. |
-| 3d. Scan and playtest cards | In progress | Photo of one card or a whole page, on-device OCR (ML Kit): set code and number first (footer re-read enlarged), then name plus partial text and image comparison to pick the version. Text-only playtest sheets. To be tried with real cards. |
-| 3e. GitHub releases | In progress | Signed APK on tag, update dialog, automatic backup in Download/CardWatch. Waiting for the signing key. See `distribution.md`. |
+| 3d. Scan and playtest cards | Done | Photo of one card or a whole page, on-device OCR (ML Kit): set code and number first (footer re-read enlarged), then name plus partial text and image comparison to pick the version. Text-only playtest sheets. Scan tried with real cards; print size of the sheets still to be checked. |
+| 3e. GitHub releases | Done | Signed APK on tag, update dialog, automatic backup in Download/CardWatch. 2.0.0 is the first release; the update dialog can only be tried with the next one. See `distribution.md`. |
 | 4. Multi-TCG | Planned | Pokemon (TCGdex), then CardTrader catalog. |
 
 Rules for v2:
@@ -40,3 +40,5 @@ Rules for v2:
 - Default sale terms are assumptions, not market data, and the UI says so.
 - Check Cardmarket's terms for the price guide before publishing the app.
 - `sqflite` was chosen over `drift` to avoid code generation.
+- R8 stays off: with it the scan failed in release builds only. Any change to the build needs a scan on a real phone.
+- Card changes patch the in-memory lists instead of re-reading the database; quantities change on screen before they are saved, so quick taps add up.
