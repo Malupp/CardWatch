@@ -50,7 +50,11 @@ class BindersPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Raccoglitori', style: AppText.display),
+                  // Una parola sola: meglio piu' piccola che spezzata.
+                  const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('Raccoglitori', style: AppText.display),
+                  ),
                   Text(
                     '${countLabel(library.totalCopies, 'carta', 'carte')} '
                     'in tutto',

@@ -167,6 +167,14 @@ void main() {
     await app.card('Lupo');
     await app.start();
     await app.tap(find.text('Un raccoglitore dal nome lungo'));
+    // Con la tastiera aperta.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 800);
+    await app.tap(find.byTooltip('Cerca nel raccoglitore'));
+    await tester.enterText(find.byType(EditableText), 'carta');
+    await app.settle();
+    expect(find.text('1 di 1, pagina 1'), findsOneWidget);
+    tester.view.resetViewInsets();
+    await app.tap(find.byTooltip('Chiudi ricerca'));
     await app.tap(app.pocket(0));
     await app.tap(find.text('Dettagli'));
     await app.tap(find.byTooltip('Chiudi'));
