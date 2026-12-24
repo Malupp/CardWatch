@@ -1,6 +1,4 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../app/theme.dart';
 import 'widgets/common.dart';
@@ -60,7 +58,7 @@ class CreditsPage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: FilledButton.icon(
-              onPressed: () => _open(context, donation),
+              onPressed: () => openLink(context, donation),
               icon: const Icon(Icons.local_cafe_outlined),
               label: const Text('Offrimi un caffè con PayPal'),
             ),
@@ -103,22 +101,6 @@ class _Link extends StatelessWidget {
     title: Text(title),
     subtitle: Text(subtitle),
     trailing: const Icon(Icons.open_in_new, size: 18),
-    onTap: () => _open(context, url),
+    onTap: () => openLink(context, url),
   );
-}
-
-/// Apre [url] nel browser o nella sua app.
-Future<void> _open(BuildContext context, String url) async {
-  var opened = false;
-  try {
-    opened = await launchUrl(
-      Uri.parse(url),
-      mode: LaunchMode.externalApplication,
-    );
-  } on PlatformException catch (error) {
-    debugPrint('Pagina non aperta: $error');
-  }
-  if (!opened && context.mounted) {
-    showMessage(context, 'Non riesco ad aprire il browser');
-  }
 }

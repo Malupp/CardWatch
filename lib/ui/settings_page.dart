@@ -14,6 +14,7 @@ import '../data/market_prices.dart';
 import '../domain/money.dart';
 import 'bulk_delete_page.dart';
 import 'credits_page.dart';
+import 'feedback_page.dart';
 import 'update_dialog.dart';
 import 'widgets/common.dart';
 
@@ -201,6 +202,15 @@ class SettingsPage extends StatelessWidget {
             subtitle: Text('Versione ${context.read<AppUpdater>().version}'),
             onTap: () => _checkUpdate(context),
           ),
+        ListTile(
+          leading: const Icon(Icons.chat_bubble_outline),
+          title: const Text('Segnalazioni e idee'),
+          subtitle: const Text('Un problema o qualcosa da aggiungere'),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => const FeedbackPage()),
+          ),
+        ),
         ListTile(
           leading: const Icon(Icons.favorite_border),
           title: const Text('Crediti'),

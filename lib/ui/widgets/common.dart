@@ -1,4 +1,6 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/theme.dart';
 
@@ -405,4 +407,20 @@ class EmptyMessage extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Apre [url] nel browser o nella sua app.
+Future<void> openLink(BuildContext context, String url) async {
+  var opened = false;
+  try {
+    opened = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+  } on PlatformException catch (error) {
+    debugPrint('Pagina non aperta: $error');
+  }
+  if (!opened && context.mounted) {
+    showMessage(context, 'Non riesco ad aprire il browser');
+  }
 }
