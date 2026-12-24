@@ -224,19 +224,19 @@ class _BinderPageState extends State<BinderPage> {
         : matches[min(_match, matches.length - 1)];
 
     final title = Column(
-          key: const ValueKey('titolo'),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(binder.name, overflow: TextOverflow.ellipsis),
-            Text(
-              'Magic, '
-              '${countLabel(library.copiesIn(binder.id), 'carta', 'carte')}'
-              '${value.cents == 0 ? '' : ', ${formatCents(value.cents)}'}',
-              overflow: TextOverflow.ellipsis,
-              style: AppText.small.copyWith(fontFamily: 'Barlow'),
-            ),
-          ],
-        );
+      key: const ValueKey('titolo'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(binder.name, overflow: TextOverflow.ellipsis),
+        Text(
+          'Magic, '
+          '${countLabel(library.copiesIn(binder.id), 'carta', 'carte')}'
+          '${value.cents == 0 ? '' : ', ${formatCents(value.cents)}'}',
+          overflow: TextOverflow.ellipsis,
+          style: AppText.small.copyWith(fontFamily: 'Barlow'),
+        ),
+      ],
+    );
 
     return PopScope(
       canPop: !_searching,
@@ -244,203 +244,204 @@ class _BinderPageState extends State<BinderPage> {
         if (!didPop) _closeSearch();
       },
       child: Scaffold(
-      appBar: AppBar(
-        title: AnimatedSwitcher(
-          duration: motion(context, 220),
-          transitionBuilder: (child, animation) => FadeTransition(
-            opacity: animation,
-            child: SizeTransition(
-              sizeFactor: animation,
-              axis: Axis.horizontal,
-              alignment: Alignment.centerRight,
-              child: child,
-            ),
-          ),
-          layoutBuilder: (current, previous) => Stack(
-            alignment: Alignment.centerLeft,
-            children: [...previous, ?current],
-          ),
-          child: _searching
-              ? FilterField(
-                  key: const ValueKey('ricerca'),
-                  controller: _searchText,
-                  hint: 'Cerca in ${binder.name}',
-                  onChanged: (_) => _showMatch(0),
-                )
-              : title,
-        ),
-        toolbarHeight: 12 + MediaQuery.textScalerOf(context).scale(56),
-        actions: _searching ? [
-          IconButton(
-            icon: const Icon(Icons.close),
-            tooltip: 'Chiudi ricerca',
-            onPressed: _closeSearch,
-          ),
-          const SizedBox(width: 8),
-        ] : [
-          if (slots.isNotEmpty)
-            IconButton(
-              icon: const Icon(Icons.search),
-              tooltip: 'Cerca nel raccoglitore',
-              onPressed: () => setState(() {
-                _searching = true;
-                _match = 0;
-              }),
-            ),
-          RoundButton(
-            icon: Icons.add,
-            tooltip: 'Aggiungi carta',
-            primary: true,
-            onPressed: _addCard,
-          ),
-          PopupMenuButton<_BinderAction>(
-            tooltip: 'Altre azioni',
-            onSelected: (action) => _run(binder, action),
-            itemBuilder: (_) => [
-              const PopupMenuItem(
-                value: _BinderAction.edit,
-                child: Text('Modifica raccoglitore'),
-              ),
-              if (slots.isNotEmpty) ...const [
-                PopupMenuItem(
-                  value: _BinderAction.sale,
-                  child: Text('Simula una vendita'),
-                ),
-                PopupMenuItem(
-                  value: _BinderAction.pdf,
-                  child: Text('Esporta PDF'),
-                ),
-                PopupMenuItem(
-                  value: _BinderAction.playtest,
-                  child: Text('Carte di prova'),
-                ),
-              ],
-            ],
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: ColoredBox(
-                color: AppColors.page,
-                child: PageView.builder(
-                  controller: _pages,
-                  itemCount: pageCount,
-                  onPageChanged: (page) => setState(() => _page = page),
-                  itemBuilder: (_, page) => _PocketGrid(
-                    format: binder.format,
-                    firstSlot: page * binder.format.slotsPerPage,
-                    slots: slots,
-                    selectedId: _selectedId,
-                    foundIds: matches == null
-                        ? null
-                        : {for (final card in matches) card.id},
-                    focusedId: match?.id ?? _highlightId,
-                    heroId: widget.foundId,
-                    onTap: _tapSlot,
-                    onDrop: _place,
-                  ),
-                ),
+        appBar: AppBar(
+          title: AnimatedSwitcher(
+            duration: motion(context, 220),
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SizeTransition(
+                sizeFactor: animation,
+                axis: Axis.horizontal,
+                alignment: Alignment.centerRight,
+                child: child,
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _TurnButton(
-                    icon: Icons.chevron_left,
-                    tooltip: 'Pagina precedente',
-                    enabled: _page > 0,
-                    onTurn: () => _turn(-1, pageCount),
+            layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.centerLeft,
+              children: [...previous, ?current],
+            ),
+            child: _searching
+                ? FilterField(
+                    key: const ValueKey('ricerca'),
+                    controller: _searchText,
+                    hint: 'Cerca in ${binder.name}',
+                    onChanged: (_) => _showMatch(0),
+                  )
+                : title,
+          ),
+          toolbarHeight: 12 + MediaQuery.textScalerOf(context).scale(56),
+          actions: [
+            if (_searching)
+              IconButton(
+                icon: const Icon(Icons.close),
+                tooltip: 'Chiudi ricerca',
+                onPressed: _closeSearch,
+              )
+            else ...[
+              if (slots.isNotEmpty)
+                IconButton(
+                  icon: const Icon(Icons.search),
+                  tooltip: 'Cerca nel raccoglitore',
+                  onPressed: () => setState(() {
+                    _searching = true;
+                    _match = 0;
+                  }),
+                ),
+              RoundButton(
+                icon: Icons.add,
+                tooltip: 'Aggiungi carta',
+                primary: true,
+                onPressed: _addCard,
+              ),
+              PopupMenuButton<_BinderAction>(
+                tooltip: 'Altre azioni',
+                onSelected: (action) => _run(binder, action),
+                itemBuilder: (_) => [
+                  const PopupMenuItem(
+                    value: _BinderAction.edit,
+                    child: Text('Modifica raccoglitore'),
                   ),
-                  Text(
-                    'Pagina ${min(_page, pageCount - 1) + 1} di $pageCount',
-                    style: AppText.strong.copyWith(fontSize: 16),
-                  ),
-                  _TurnButton(
-                    icon: Icons.chevron_right,
-                    tooltip: 'Pagina successiva',
-                    enabled: _page < pageCount - 1,
-                    onTurn: () => _turn(1, pageCount),
-                  ),
+                  if (slots.isNotEmpty) ...const [
+                    PopupMenuItem(
+                      value: _BinderAction.sale,
+                      child: Text('Simula una vendita'),
+                    ),
+                    PopupMenuItem(
+                      value: _BinderAction.pdf,
+                      child: Text('Esporta PDF'),
+                    ),
+                    PopupMenuItem(
+                      value: _BinderAction.playtest,
+                      child: Text('Carte di prova'),
+                    ),
+                  ],
                 ],
               ),
-            ),
-            DragTarget<String>(
-              onWillAcceptWithDetails: (details) =>
-                  library.card(details.data)?.isPlaced ?? false,
-              onAcceptWithDetails: (details) => _unplace(details.data),
-              builder: (_, hovering, _) => Container(
-                width: double.infinity,
-                color: hovering.isEmpty ? AppColors.bar : AppColors.surface,
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            ],
+          ],
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: ColoredBox(
+                  color: AppColors.page,
+                  child: PageView.builder(
+                    controller: _pages,
+                    itemCount: pageCount,
+                    onPageChanged: (page) => setState(() => _page = page),
+                    itemBuilder: (_, page) => _PocketGrid(
+                      format: binder.format,
+                      firstSlot: page * binder.format.slotsPerPage,
+                      slots: slots,
+                      selectedId: _selectedId,
+                      foundIds: matches == null
+                          ? null
+                          : {for (final card in matches) card.id},
+                      focusedId: match?.id ?? _highlightId,
+                      heroId: widget.foundId,
+                      onTap: _tapSlot,
+                      onDrop: _place,
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    selected == null && _searching
-                        ? _MatchHeader(
-                            query: _searchText.text,
-                            card: match,
-                            index: match == null ? 0 : matches!.indexOf(match),
-                            count: matches?.length ?? 0,
-                            page: match == null
-                                ? 0
-                                : binder.format.pageOf(match.slot!) + 1,
-                            onShow: _showMatch,
-                          )
-                        : selected == null
-                        ? _TrayHeader(
-                            count: library.unplacedCopies(
-                              gameId: binder.gameId,
-                            ),
-                            empty: tray.isEmpty && slots.isEmpty,
-                          )
-                        : _SelectionHeader(
-                            card: selected,
-                            onUnplace: selected.isPlaced
-                                ? () => _unplace(selected.id)
-                                : null,
-                            onDetails: () {
-                              setState(() => _selectedId = null);
-                              showCardSheet(context, selected.id);
-                            },
-                          ),
-                    // Con la tastiera aperta lo spazio serve alla pagina.
-                    if (tray.isNotEmpty && !_searching) ...[
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        height: 100,
-                        child: ListView.separated(
-                          // Spazio per il contorno della carta scelta.
-                          padding: const EdgeInsets.all(4),
-                          scrollDirection: Axis.horizontal,
-                          itemCount: tray.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 10),
-                          itemBuilder: (_, index) {
-                            final card = tray[index];
-                            return _DraggableCard(
-                              card: card,
-                              selected: card.id == _selectedId,
-                              onTap: () => setState(
-                                () => _selectedId = card.id == _selectedId
-                                    ? null
-                                    : card.id,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
+                    _TurnButton(
+                      icon: Icons.chevron_left,
+                      tooltip: 'Pagina precedente',
+                      enabled: _page > 0,
+                      onTurn: () => _turn(-1, pageCount),
+                    ),
+                    Text(
+                      'Pagina ${min(_page, pageCount - 1) + 1} di $pageCount',
+                      style: AppText.strong.copyWith(fontSize: 16),
+                    ),
+                    _TurnButton(
+                      icon: Icons.chevron_right,
+                      tooltip: 'Pagina successiva',
+                      enabled: _page < pageCount - 1,
+                      onTurn: () => _turn(1, pageCount),
+                    ),
                   ],
                 ),
               ),
-            ),
-          ],
+              DragTarget<String>(
+                onWillAcceptWithDetails: (details) =>
+                    library.card(details.data)?.isPlaced ?? false,
+                onAcceptWithDetails: (details) => _unplace(details.data),
+                builder: (_, hovering, _) => Container(
+                  width: double.infinity,
+                  color: hovering.isEmpty ? AppColors.bar : AppColors.surface,
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      selected == null && _searching
+                          ? _MatchHeader(
+                              query: _searchText.text,
+                              card: match,
+                              index: match == null ? 0 : matches!.indexOf(match),
+                              count: matches?.length ?? 0,
+                              page: match == null
+                                  ? 0
+                                  : binder.format.pageOf(match.slot!) + 1,
+                              onShow: _showMatch,
+                            )
+                          : selected == null
+                          ? _TrayHeader(
+                              count: library.unplacedCopies(
+                                gameId: binder.gameId,
+                              ),
+                              empty: tray.isEmpty && slots.isEmpty,
+                            )
+                          : _SelectionHeader(
+                              card: selected,
+                              onUnplace: selected.isPlaced
+                                  ? () => _unplace(selected.id)
+                                  : null,
+                              onDetails: () {
+                                setState(() => _selectedId = null);
+                                showCardSheet(context, selected.id);
+                              },
+                            ),
+                      // Con la tastiera aperta lo spazio serve alla pagina.
+                      if (tray.isNotEmpty && !_searching) ...[
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          height: 100,
+                          child: ListView.separated(
+                            // Spazio per il contorno della carta scelta.
+                            padding: const EdgeInsets.all(4),
+                            scrollDirection: Axis.horizontal,
+                            itemCount: tray.length,
+                            separatorBuilder: (_, _) => const SizedBox(width: 10),
+                            itemBuilder: (_, index) {
+                              final card = tray[index];
+                              return _DraggableCard(
+                                card: card,
+                                selected: card.id == _selectedId,
+                                onTap: () => setState(
+                                  () => _selectedId = card.id == _selectedId
+                                      ? null
+                                      : card.id,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }

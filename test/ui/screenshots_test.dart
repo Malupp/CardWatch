@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:card_watch/domain/binder.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart' show BackButton;
+import 'package:flutter/widgets.dart' show EditableText;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/price_fixtures.dart';
