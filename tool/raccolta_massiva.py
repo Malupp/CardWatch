@@ -28,6 +28,14 @@ def fetch(url):
     raise SystemExit(f"Scryfall non risponde: {url}")
 
 
+# Una carta leggibile, per provare la scansione dalla galleria.
+card = fetch("https://api.scryfall.com/cards/fdn/227")
+request = urllib.request.Request(card["image_uris"]["large"], headers=HEADERS)
+with urllib.request.urlopen(request, timeout=60) as response:
+    with open("carta-di-prova.jpg", "wb") as image:
+        image.write(response.read())
+print(card["name"], card["set"], card["collector_number"])
+
 query = "game:paper lang:en year>=2019 -is:digital"
 url = "https://api.scryfall.com/cards/search?" + urllib.parse.urlencode(
     {"q": query, "unique": "prints", "order": "released"}
@@ -129,11 +137,3 @@ backup = {
 with open(sys.argv[1], "w", encoding="utf-8") as output:
     json.dump(backup, output, ensure_ascii=False)
 print(len(ids), "stampe,", sum(card["quantity"] for card in owned), "copie")
-
-# Una carta leggibile, per provare la scansione dalla galleria.
-card = fetch("https://api.scryfall.com/cards/fdn/227")
-request = urllib.request.Request(card["image_uris"]["large"], headers=HEADERS)
-with urllib.request.urlopen(request, timeout=60) as response:
-    with open("carta-di-prova.jpg", "wb") as image:
-        image.write(response.read())
-print(card["name"], card["set"], card["collector_number"])
