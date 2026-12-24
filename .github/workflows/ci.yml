@@ -56,11 +56,14 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: preview-keystore-v1
+      # Ottimizzata come quella definitiva: in modalita' debug Flutter e' molto
+      # piu' lento e le prove sul telefono ingannano.
       # App di prova separata: non sostituisce quella installata e non ne vede
       # i dati.
-      - run: flutter build apk --debug --target-platform android-arm64
+      - run: flutter build apk --release --target-platform android-arm64
         env:
           CARDWATCH_PREVIEW: "true"
+      - run: cp build/app/outputs/flutter-apk/app-release.apk cardwatch-prova.apk
       # Prova lo script della chiave e la build finale, con una chiave usa e
       # getta: gli errori si vedono qui e non al momento di pubblicare.
       - name: Prova la build firmata
@@ -76,4 +79,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: cardwatch-prova-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          path: cardwatch-prova.apk
